@@ -138,8 +138,9 @@ int thread_get_recent_cpu (void);
 int thread_get_load_avg (void);
 
 void DEBUG_thread_init (void);
-void DEBUG_thread_count_up (void);
-void DEBUG_thread_count_down (void);
+void DEBUG_thread_created (void);
+void DEBUG_thread_prepare_exit (void);
+void DEBUG_thread_exited (void);
 void DEBUG_thread_poweroff_check (bool force_off);
 bool DEBUG_thread_create_simulate_fail (void);
 

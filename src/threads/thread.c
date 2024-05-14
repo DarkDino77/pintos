@@ -221,7 +221,7 @@ thread_create (const char *name, int priority,
   sf->eip = switch_entry;
 
   /* Add to run queue. */
-  DEBUG_thread_count_up();
+  DEBUG_thread_created();
   thread_unblock (t);
 
   debug("%s#%d: thread_create(\"%s\", ...) RETURNS %d\n",
@@ -309,13 +309,16 @@ thread_exit (void)
 {
   ASSERT (!intr_context ());
 
+  /* Signal that we are about to exit. */
+  DEBUG_thread_prepare_exit();
+
 #ifdef USERPROG
   process_cleanup ();
 #endif
 
   /* Just set our status to dying and schedule another process.
      We will be destroyed during the call to schedule_tail(). */
-  DEBUG_thread_count_down();
+  DEBUG_thread_exited();
   intr_disable ();
   thread_current ()->status = THREAD_DYING;
   schedule ();
@@ -571,62 +574,76 @@ uint32_t thread_stack_ofs = offsetof (struct thread, stack);
 
 
 
-/* DEBUG code added by klaar@ida */
+/* DEBUG code added by klaar@ida, modified by filst@ida */
 #include "init.h"
-static unsigned DEBUG_thread_alive_count;
-static struct lock DEBUG_thread_alive_lock;
-static struct condition DEBUG_thread_alive_cond;
+static unsigned DEBUG_thread_alive_count;        /* Number of threads alive. */
+static unsigned DEBUG_thread_pending_exit;       /* Number of threads exiting process_cleanup. */
+static struct lock DEBUG_thread_alive_lock;      /* Lock for the two variables above. */
+static struct condition DEBUG_thread_alive_cond; /* Condition for waiting for changes. */
 
 void DEBUG_thread_init(void)
 {
   DEBUG_thread_alive_count = 1; // initial (main) thread
+  DEBUG_thread_pending_exit = 0;
   lock_init(&DEBUG_thread_alive_lock);
   cond_init(&DEBUG_thread_alive_cond);
 }
 
-void DEBUG_thread_count_up(void)
+void DEBUG_thread_created(void)
 {
   lock_acquire(&DEBUG_thread_alive_lock);
   ++DEBUG_thread_alive_count;
-//  printf ("# DEBUG: now %d threads running!\n", DEBUG_thread_alive_count);
   lock_release(&DEBUG_thread_alive_lock);
 }
 
-void DEBUG_thread_count_down(void)
+void DEBUG_thread_prepare_exit(void)
 {
   lock_acquire(&DEBUG_thread_alive_lock);
+  ++DEBUG_thread_pending_exit;
+  lock_release(&DEBUG_thread_alive_lock);
+}
+
+void DEBUG_thread_exited(void)
+{
+  lock_acquire(&DEBUG_thread_alive_lock);
+  --DEBUG_thread_pending_exit;
   --DEBUG_thread_alive_count;
-//  printf ("# DEBUG: %d threads still running!\n", DEBUG_thread_alive_count);
-  cond_signal(&DEBUG_thread_alive_cond, &DEBUG_thread_alive_lock);
+  cond_broadcast(&DEBUG_thread_alive_cond, &DEBUG_thread_alive_lock);
   lock_release(&DEBUG_thread_alive_lock);
 }
 
 void DEBUG_thread_poweroff_check(bool force_off)
 {
   lock_acquire(&DEBUG_thread_alive_lock);
-  while ( DEBUG_thread_alive_count != 2 ) // initial and idle thread
-  {
-    if ( thread_current() == initial_thread )
+  /* Wait until only the initial thread and the idle thread remain.
+     Don't emit any messages if DEBUG_thread_pending_exit is > 0,
+     that means threads are running process_cleanup and will exit soon. */
+  while ( DEBUG_thread_alive_count > 2 )
     {
-      printf ("ERROR: Main thread about to poweroff with %d other "
-              "threads still running!\n"
-              "ERROR: Check your implementation of process_execute() "
-              "and process_wait().\n",
-              DEBUG_thread_alive_count - 1
-        );
-      if ( force_off )
-        break;
+      if ( DEBUG_thread_pending_exit > 0 )
+        {
+          /* Don't emit messages, wait for the thread(s) to finish running
+             process_cleanup() before considering doing that. */
+        }
+      else if ( thread_current() == initial_thread )
+        {
+          printf("ERROR: Main thread about to poweroff with %d other "
+                 "threads still running!\n"
+                 "ERROR: Check your implementation of process_execute() "
+                 "and process_wait().\n",
+                 DEBUG_thread_alive_count - 1);
+          if ( force_off )
+            break;
+        }
+      else
+        {
+          printf("# WARNING: About to poweroff with %d other threads still "
+                 "running!\n# They will not get the chance to complete.\n",
+                 DEBUG_thread_alive_count - 1);
+          break;
+        }
+      cond_wait(&DEBUG_thread_alive_cond, &DEBUG_thread_alive_lock);
     }
-    else
-    {
-      printf ("# WARNING: About to poweroff with %d other threads still "
-              "running!\nThey will not get the chance to complete.\n",
-              DEBUG_thread_alive_count - 1
-        );
-      break;
-    }
-    cond_wait(&DEBUG_thread_alive_cond, &DEBUG_thread_alive_lock);
-  }
   lock_release(&DEBUG_thread_alive_lock);
 }
 

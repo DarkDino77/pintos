@@ -550,7 +550,7 @@ free_block (struct block *b)
   (void)b;
 }
 
-static void
+void
 not_a_leak (void *alloc)
 {
   (void)alloc;
