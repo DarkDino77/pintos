@@ -3,12 +3,17 @@
 tests/%.output: FSDISK = 2
 tests/%.output: PUTFILES = $(filter-out os.dsk, $^)
 
-tests/filst_TESTS = $(addprefix tests/filst/,sc-bad-write sc-bad-close sc-bad-nr-1 sc-bad-nr-2 sc-bad-nr-3 sc-bad-align-1 sc-bad-align-2 sc-bad-exit sc-write-buf sc-bad-create sc-bad-open)
+tests/filst_TESTS = $(addprefix tests/filst/,sc-bad-write sc-bad-close sc-bad-nr-1 sc-bad-nr-2 sc-bad-nr-3 sc-bad-align-1 sc-bad-align-2 sc-bad-exit sc-write-buf sc-bad-create sc-bad-open sc-wait-wrong)
 
-tests/filst_PROGS = $(tests/filst_TESTS)
+# Source files that should include the test library.
+tests/filst_TEST_PROGS = $(tests/filst_TESTS)
+
+# Other source files that need to be compiled.
+tests/filst_PROGS = $(tests/filst_TEST_PROGS) tests/filst/wait-child
 
 # Semi-automatic magic.
 $(foreach prog,$(tests/filst_PROGS),$(eval $(prog)_SRC += $(prog).c))
-$(foreach prog,$(tests/filst_PROGS),$(eval $(prog)_SRC += tests/main.c))
-$(foreach prog,$(tests/filst_PROGS),$(eval $(prog)_SRC += tests/lib.c))
+$(foreach prog,$(tests/filst_TEST_PROGS),$(eval $(prog)_SRC += tests/main.c))
+$(foreach prog,$(tests/filst_TEST_PROGS),$(eval $(prog)_SRC += tests/lib.c))
 
+tests/filst/sc-wait-wrong_PUTFILES += tests/filst/wait-child
