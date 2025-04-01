@@ -21,7 +21,6 @@
  *
  * valgrind --tool=memcheck ./main
  */
-#error Read comments above, then remove this line.
 
 
 /* Can be used to inform compiler about unused parameters (prevent
@@ -58,8 +57,16 @@ void print_less (key_t k UNUSED, value_t v, int aux)
   }
 }
 
+bool less_than(key_t k UNUSED, value_t v, int aux)
+{
+  if (atoi(v) < aux) {
+    return true;
+  }
 
-#define LOOPS 10
+  return false;
+}
+
+#define LOOPS MAP_SIZE
 
 char* my_strdup (char* str)
 {
@@ -106,7 +113,7 @@ int main (void)
     obj = map_find(&container, id);
 
     /*! if it was found, display it */
-YOUR CODE
+    printf("Value: %s\n", obj);
 
     /* since we leave the value in the map we may use it again and
      * should not free the memory */
@@ -122,9 +129,10 @@ YOUR CODE
     obj = map_remove(&container, id);
 
     /*! if it was found, display it */
-YOUR CODE
+    printf("Removed value: %s\n", obj);
     /* since we removed the value from the map we will never use it again and
      * must properly free the memory (if it was allocated) */
+
   }
 
   /*! print all strings representing an integer less than N */
@@ -140,6 +148,5 @@ YOUR CODE
   printf("Will now display all values. The map should be empty now!\n");
   map_for_each(&container, print_all, 0);
   printf("\n");
-
   return 0;
 }

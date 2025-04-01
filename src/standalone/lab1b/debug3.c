@@ -21,10 +21,11 @@
 // standardbiblioteket (se "man strdup" för detaljer).
 char *my_strdup(const char *original)
 {
-  int length = strlen(original);
+  int length = strlen(original) +1;
   char *copy = malloc(sizeof(char) * length);
   for (int i = 0; i < length; i++)
     copy[i] = original[i];
+  
   return copy;
 }
 
