@@ -4,7 +4,7 @@
 
 /* do not forget the guard against multiple includes */
 
-#define MAP_SIZE 5
+#define MAP_SIZE 3
 
 typedef char* value_t;
 typedef int key_t;

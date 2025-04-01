@@ -132,7 +132,7 @@ int main (void)
     printf("Removed value: %s\n", obj);
     /* since we removed the value from the map we will never use it again and
      * must properly free the memory (if it was allocated) */
-
+    free(obj);
   }
 
   /*! print all strings representing an integer less than N */
