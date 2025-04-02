@@ -52,18 +52,19 @@ syscall_handler (struct intr_frame *f)
     {
       power_off();
       break;
-    }                
+    }
     case SYS_EXIT:
     {
       printf("System exit paramerter: %d\n", esp[1]);
       thread_exit();
       break;
     }
-    case SYS_READ:       
+    case SYS_READ:
     {
       int fd = esp[1];
       if(fd != STDIN_FILENO){
         printf("Inte STDIN_FILENO");
+        f->eax = 0;
         break;
       }
       uint8_t *buffer = (uint8_t *)esp[2];
@@ -74,7 +75,7 @@ syscall_handler (struct intr_frame *f)
         if(result == '\r'){
           result = '\n';
         }
-        buffer[i] = result; 
+        buffer[i] = result;
       }
       f->eax = i;
       break;
@@ -84,11 +85,15 @@ syscall_handler (struct intr_frame *f)
       int fd = esp[1];
       if(fd != STDOUT_FILENO){
         printf("Inte STDIN_FILENO");
+        f->eax = 0;
         break;
       }
       char *buffer = (char *)esp[2];
       size_t length = (size_t)esp[3];
-      putbuf(buffer, length);      
+      putbuf(buffer, length);
+
+      f->eax = length;
+
       break;
     }
     default:
