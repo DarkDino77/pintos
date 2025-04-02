@@ -46,8 +46,19 @@ syscall_handler (struct intr_frame *f)
 {
   int32_t* esp = (int32_t*)f->esp;
 
-  switch ( 0 /* retrive syscall number */ )
+  switch ( esp[0] /* retrive syscall number */ )
   {
+    case SYS_HALT:
+    {
+      power_off();
+      break;
+    }                
+    case SYS_EXIT:
+    {
+      printf("System exit paramerter: %d\n", esp[1]);
+      thread_exit();
+      break;
+    }
     default:
     {
       printf ("Executed an unknown system call!\n");
