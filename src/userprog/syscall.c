@@ -59,6 +59,38 @@ syscall_handler (struct intr_frame *f)
       thread_exit();
       break;
     }
+    case SYS_READ:       
+    {
+      int fd = esp[1];
+      if(fd != STDIN_FILENO){
+        printf("Inte STDIN_FILENO");
+        break;
+      }
+      uint8_t *buffer = (uint8_t *)esp[2];
+      unsigned int length = esp[3];
+      unsigned int i;
+      for(i = 0; i < length; i++){
+        uint8_t result = input_getc();
+        if(result == '\r'){
+          result = '\n';
+        }
+        buffer[i] = result; 
+      }
+      f->eax = i;
+      break;
+    }
+    case SYS_WRITE:
+    {
+      int fd = esp[1];
+      if(fd != STDOUT_FILENO){
+        printf("Inte STDIN_FILENO");
+        break;
+      }
+      char *buffer = (char *)esp[2];
+      size_t length = (size_t)esp[3];
+      putbuf(buffer, length);      
+      break;
+    }
     default:
     {
       printf ("Executed an unknown system call!\n");
