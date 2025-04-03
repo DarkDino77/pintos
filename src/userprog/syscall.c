@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <syscall-nr.h>
 #include "userprog/syscall.h"
+#include "flist.h"
 #include "threads/interrupt.h"
 #include "threads/thread.h"
 
@@ -59,43 +60,109 @@ syscall_handler (struct intr_frame *f)
       thread_exit();
       break;
     }
+
     case SYS_READ:
     {
-      int fd = esp[1];
-      if(fd != STDIN_FILENO){
-        printf("Inte STDIN_FILENO");
-        f->eax = 0;
-        break;
-      }
+      const int fd = esp[1];
       uint8_t *buffer = (uint8_t *)esp[2];
-      unsigned int length = esp[3];
-      unsigned int i;
-      for(i = 0; i < length; i++){
-        uint8_t result = input_getc();
-        if(result == '\r'){
-          result = '\n';
+      const unsigned int length = esp[3];
+
+      if (fd == STDIN_FILENO) {
+        /* Read input from console */
+        unsigned int i;
+        for (i = 0; i < length; i++) {
+          uint8_t result = input_getc();
+
+          if (result == '\r')
+            result = '\n';
+
+          buffer[i] = result;
         }
-        buffer[i] = result;
-      }
-      f->eax = i;
-      break;
-    }
-    case SYS_WRITE:
-    {
-      int fd = esp[1];
-      if(fd != STDOUT_FILENO){
-        printf("Inte STDIN_FILENO");
-        f->eax = 0;
-        break;
-      }
-      char *buffer = (char *)esp[2];
-      size_t length = (size_t)esp[3];
-      putbuf(buffer, length);
 
-      f->eax = length;
+        f->eax = i;
+      } else {
+        /* Read from regular file */
+        struct thread *t = thread_current();
+        struct file *opened_file = flist_find(&t->open_file_table, fd);
+
+        if (!opened_file) {
+          /* File isn't opened by process, return -1 */
+          f->eax = -1;
+        } else {
+          const int bytes_read = file_read(opened_file, buffer, length);
+          f->eax = bytes_read;
+        }
+      }
 
       break;
     }
+
+    case SYS_WRITE: {
+      const int fd = esp[1];
+      const char *buffer = (char *)esp[2];
+      const size_t length = (size_t)esp[3];
+
+      if (fd == STDOUT_FILENO) {
+        /* Print to console */
+        putbuf(buffer, length);
+
+        f->eax = length;
+      } else {
+        /* Write to file */
+        struct thread *t = thread_current();
+        struct file *opened_file = flist_find(&t->open_file_table, fd);
+
+        if (!opened_file) {
+          /* File isn't opened by process, return -1 */
+          f->eax = -1;
+        } else {
+          const int bytes_written = file_write(opened_file, buffer, length);
+          f->eax = bytes_written;
+        }
+      }
+
+      break;
+    }
+
+  case SYS_OPEN: {
+    /* Get the name of the file to open */
+    const char *name = (const char *)esp[1];
+
+    /* Open the file */
+    struct file *opened_file = filesys_open(name);
+    ASSERT(f);
+
+    /* Get the calling thread */
+    struct thread *t = thread_current();
+    ASSERT(t);
+
+    /* Insert the opened file into the threads open file table */
+    int fd = flist_insert(&t->open_file_table, opened_file);
+
+    /* Return the file descriptor */
+    f->eax = fd;
+
+    break;
+  }
+
+  case SYS_CLOSE: {
+    const int fd = esp[1];
+    struct thread *t = thread_current();
+    struct file *file_to_close = flist_find(&t->open_file_table, fd);
+
+    if (!file_to_close) {
+      /* File isn't open */
+      /* TODO: what to do here? */
+      ASSERT(false);
+    } else {
+      /* TODO: close all files in process open file table */
+      file_close(file_to_close);
+      flist_remove(&t->open_file_table, fd);
+    }
+
+    break;
+  }
+
     default:
     {
       printf ("Executed an unknown system call!\n");

@@ -164,6 +164,9 @@ start_process (struct parameters_to_start_process* parameters)
 
 //    dump_stack ( PHYS_BASE + 15, PHYS_BASE - if_.esp + 16 );
 
+    /* Initialize open file table */
+    flist_init(&thread_current()->open_file_table);
+
   }
 
   debug("%s#%d: start_process(\"%s\") DONE\n",
@@ -280,4 +283,3 @@ process_activate (void)
      interrupts. */
   tss_update ();
 }
-
