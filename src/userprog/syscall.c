@@ -47,7 +47,7 @@ syscall_handler (struct intr_frame *f)
 {
   int32_t* esp = (int32_t*)f->esp;
 
-  switch ( esp[0] /* retrive syscall number */ )
+  switch (esp[0])
   {
     case SYS_HALT:
     {
@@ -61,8 +61,7 @@ syscall_handler (struct intr_frame *f)
       break;
     }
 
-    case SYS_READ:
-    {
+    case SYS_READ: {
       const int fd = esp[1];
       uint8_t *buffer = (uint8_t *)esp[2];
       const unsigned int length = esp[3];

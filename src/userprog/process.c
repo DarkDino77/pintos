@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "flist.h"
 #include "userprog/gdt.h"      /* SEL_* constants */
 #include "userprog/process.h"
 #include "userprog/load.h"
@@ -236,6 +237,7 @@ process_cleanup (void)
 {
   struct thread  *cur = thread_current ();
   uint32_t       *pd  = cur->pagedir;
+  struct flist   *fl  = &cur->open_file_table;
   int status = -1;
 
   debug("%s#%d: process_cleanup() ENTERED\n", cur->name, cur->tid);
@@ -264,6 +266,15 @@ process_cleanup (void)
       pagedir_activate (NULL);
       pagedir_destroy (pd);
     }
+
+  /* Close all files the process has opened. */
+  for (int i = 0; i < FLIST_CAPACITY; ++i) {
+    struct file *f = fl->open_files[i];
+
+    if (f)
+      file_close(f);
+  }
+
   debug("%s#%d: process_cleanup() DONE with status %d\n",
         cur->name, cur->tid, status);
 }
