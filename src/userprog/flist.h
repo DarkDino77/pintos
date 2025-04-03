@@ -64,4 +64,20 @@
  * what size limit that may be appropriate.
  */
 
+#define FLIST_CAPACITY 32
+
+struct file;
+
+struct flist {
+  struct file *open_files[FLIST_CAPACITY];
+  int free_fds[FLIST_CAPACITY];
+  int free_fd_count;
+};
+
+void flist_init(struct flist *fl);
+int flist_insert(struct flist *fl, struct file *f);
+struct file *flist_find(struct flist *f, int fd);
+struct file *flist_remove(struct flist *f, int fd);
+
+
 #endif
