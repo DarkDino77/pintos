@@ -122,9 +122,16 @@ syscall_handler (struct intr_frame *f)
 
       break;
     }
+  case SYS_CREATE: {
+    const char *name = (const char *)esp[1];
+    const unsigned int size = esp[2];
 
+    const bool result = filesys_create(name, size);
+    f->eax = result;
+
+    break;
+  }
   case SYS_OPEN: {
-    /* Get the name of the file to open */
     const char *name = (const char *)esp[1];
 
     /* Open the file */
@@ -165,6 +172,7 @@ syscall_handler (struct intr_frame *f)
     default:
     {
       printf ("Executed an unknown system call!\n");
+      ASSERT(false);
 
       printf ("Stack top + 0: %d\n", esp[0]);
       printf ("Stack top + 1: %d\n", esp[1]);
