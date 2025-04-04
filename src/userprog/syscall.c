@@ -54,6 +54,7 @@ syscall_handler (struct intr_frame *f)
       power_off();
       break;
     }
+
     case SYS_EXIT:
     {
       printf("System exit paramerter: %d\n", esp[1]);
@@ -122,6 +123,7 @@ syscall_handler (struct intr_frame *f)
 
       break;
     }
+
   case SYS_CREATE: {
     const char *name = (const char *)esp[1];
     const unsigned int size = esp[2];
@@ -131,22 +133,22 @@ syscall_handler (struct intr_frame *f)
 
     break;
   }
+
   case SYS_OPEN: {
     const char *name = (const char *)esp[1];
-
-    /* Open the file */
     struct file *opened_file = filesys_open(name);
-    ASSERT(f);
 
-    /* Get the calling thread */
-    struct thread *t = thread_current();
-    ASSERT(t);
+    if (!opened_file) {
+      /* File doesn't exist or can't be opened, return -1 */
+      f->eax = -1;
+    } else {
+      /* Insert the opened file into the threads open file table */
+      struct thread *t = thread_current();
+      int fd = flist_insert(&t->open_file_table, opened_file);
 
-    /* Insert the opened file into the threads open file table */
-    int fd = flist_insert(&t->open_file_table, opened_file);
-
-    /* Return the file descriptor */
-    f->eax = fd;
+      /* Return the file descriptor */
+      f->eax = fd;
+    }
 
     break;
   }
@@ -156,15 +158,68 @@ syscall_handler (struct intr_frame *f)
     struct thread *t = thread_current();
     struct file *file_to_close = flist_find(&t->open_file_table, fd);
 
-    if (!file_to_close) {
-      /* File isn't open */
-      /* TODO: what to do here? */
-      ASSERT(false);
-    } else {
-      /* TODO: close all files in process open file table */
+    if (file_to_close) {
       file_close(file_to_close);
       flist_remove(&t->open_file_table, fd);
     }
+
+    break;
+  }
+
+  case SYS_FILESIZE: {
+    const int fd = esp[1];
+    struct thread *t = thread_current();
+    struct file *fi = flist_find(&t->open_file_table, fd);
+
+    if (!fi) {
+      f->eax = -1;
+    } else {
+      const off_t len = file_length(fi);
+      f->eax = len;
+    }
+
+    break;
+  }
+
+  case SYS_SEEK: {
+    const int fd = esp[1];
+    const unsigned int offs = esp[2];
+    struct thread *t = thread_current();
+    struct file *fi = flist_find(&t->open_file_table, fd);
+
+    if (fi && (offs >= 0)) {
+      const off_t file_len = file_length(fi);
+
+      if (offs < file_len) {
+        file_seek(fi, offs);
+      } else {
+        file_seek(fi, file_len);
+      }
+    }
+
+    break;
+  }
+
+  case SYS_TELL: {
+    const int fd = esp[1];
+    struct thread *t = thread_current();
+    struct file *fi = flist_find(&t->open_file_table, fd);
+
+    if (!fi) {
+      f->eax = -1;
+    } else {
+      const off_t offs = file_tell(fi);
+      f->eax = offs;
+    }
+
+    break;
+  }
+
+  case SYS_REMOVE: {
+    const char *name = (const char *)esp[1];
+    const bool result = filesys_remove(name);
+
+    f->eax = result;
 
     break;
   }

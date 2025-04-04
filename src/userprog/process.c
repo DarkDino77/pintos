@@ -268,7 +268,7 @@ process_cleanup (void)
     }
 
   /* Close all files the process has opened. */
-  for (int i = 0; i < FLIST_CAPACITY; ++i) {
+  for (int i = FIRST_VALID_FD; i < FIRST_VALID_FD + FLIST_CAPACITY; ++i) {
     struct file *f = fl->open_files[i];
 
     if (f)
