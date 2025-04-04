@@ -64,7 +64,11 @@
  * what size limit that may be appropriate.
  */
 
+#include <stdbool.h>
+#include <lib/stdio.h>
+
 #define FLIST_CAPACITY 32
+#define FIRST_VALID_FD STDIN_FILENO + 1 /* Don't hand out reserved fds */
 
 struct file;
 
@@ -78,6 +82,6 @@ void flist_init(struct flist *fl);
 int flist_insert(struct flist *fl, struct file *f);
 struct file *flist_find(struct flist *f, int fd);
 struct file *flist_remove(struct flist *f, int fd);
-
+bool fd_is_valid(struct flist *fl, const int fd);
 
 #endif
