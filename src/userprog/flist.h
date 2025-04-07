@@ -64,4 +64,33 @@
  * what size limit that may be appropriate.
  */
 
+
+#include <stddef.h>
+#include <stdbool.h>
+#include <stdio.h>
+
+/* do not forget the guard against multiple includes */
+
+#define FLIST_SIZE 32
+#define FIRST_VALID_FD (STDOUT_FILENO + 1)
+
+struct file;
+
+struct flist {
+    struct file* content[FLIST_SIZE];
+    size_t free_slots[FLIST_SIZE];
+    size_t free_slots_size;
+};
+
+void flist_init(struct flist *m);
+int flist_insert(struct flist* m, struct file* v);
+struct file* flist_find(struct flist* m, int k);
+struct file* flist_remove(struct flist* m, int k);
+void flist_for_each(struct flist* m,
+    void (*exec)(int k, struct file*, int aux),
+    int aux);
+void flist_remove_if(struct flist* m,
+    bool (*cond)(int k, struct file*, int aux),
+    int aux);
+
 #endif

@@ -228,6 +228,12 @@ process_wait (int child_id)
    is detected.
 */
 
+static void
+close_process_file(int, struct file *f, int)
+{
+   file_close(f);
+}
+
 void
 process_cleanup (void)
 {
@@ -261,6 +267,9 @@ process_cleanup (void)
       pagedir_activate (NULL);
       pagedir_destroy (pd);
     }
+
+    flist_for_each(&cur->fdtable, close_process_file, 0);
+
   debug("%s#%d: process_cleanup() DONE with status %d\n",
         cur->name, cur->tid, status);
 }

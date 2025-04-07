@@ -59,43 +59,157 @@ syscall_handler (struct intr_frame *f)
       thread_exit();
       break;
     }
+    case SYS_CREATE:
+    {
+      const char *name = (const char *)esp[1];
+      unsigned int size = (unsigned int)esp[2];
+      
+      f->eax = filesys_create(name, size); 
+      
+      break;
+    }
+    case SYS_REMOVE:
+    {
+      const char *name = (const char *)esp[1];
+      f->eax = filesys_remove(name);
+
+      break;
+    }
+    case SYS_OPEN:
+    {
+      const char *name = (const char *)esp[1];
+      struct file *fopend = filesys_open(name);
+
+      if(!fopend){
+        f->eax = -1;
+      } else {
+        struct thread *current_thread =  thread_current();
+
+        f->eax = flist_insert(&current_thread->fdtable, fopend);
+      }
+
+      break;
+    }                  
+    case SYS_FILESIZE:
+    {
+      int fd = (int)esp[1];
+      struct thread *current_thread =  thread_current();
+      struct file *fc= flist_find(&current_thread->fdtable, fd);
+      
+      if (fc) {
+        f->eax = file_length(fc);
+      } else {
+        f->eax = -1;
+      }
+
+      break;
+    }               
     case SYS_READ:
     {
       int fd = esp[1];
-      if(fd != STDIN_FILENO){
-        printf("Inte STDIN_FILENO");
-        f->eax = 0;
-        break;
-      }
       uint8_t *buffer = (uint8_t *)esp[2];
       unsigned int length = esp[3];
-      unsigned int i;
-      for(i = 0; i < length; i++){
-        uint8_t result = input_getc();
-        if(result == '\r'){
-          result = '\n';
+
+      if (fd != STDIN_FILENO) {
+        struct thread *current_thread =  thread_current();
+        struct file *fc= flist_find(&current_thread->fdtable, fd);
+
+        if (fc) {
+          f->eax = file_read(fc, buffer,length);
+        } else {
+          f->eax = -1;
         }
-        buffer[i] = result;
       }
-      f->eax = i;
+      else {
+        unsigned int i;
+        for (i = 0; i < length; i++){
+          uint8_t result = input_getc();
+
+          if (result == '\r') {
+            result = '\n';
+          }
+
+          putbuf(&result, 1);
+
+          buffer[i] = result;
+        }
+
+        f->eax = i;
+      }
+
       break;
     }
     case SYS_WRITE:
     {
       int fd = esp[1];
-      if(fd != STDOUT_FILENO){
-        printf("Inte STDIN_FILENO");
-        f->eax = 0;
-        break;
-      }
       char *buffer = (char *)esp[2];
       size_t length = (size_t)esp[3];
-      putbuf(buffer, length);
 
-      f->eax = length;
+      if (fd != STDOUT_FILENO) {
+        struct thread *current_thread = thread_current();
+        struct file *fc = flist_find(&current_thread->fdtable, fd);
 
+        if (fc) {
+          f->eax = file_write(fc, buffer,length);
+        } else {
+          f->eax = -1;
+        }
+      }
+      else {  
+        putbuf(buffer, length);
+
+        f->eax = length;
+      }
       break;
     }
+
+    case SYS_SEEK:
+    {
+      int fd = (int)esp[1];
+      unsigned int pos = (unsigned int)esp[2];
+      struct thread *current_thread =  thread_current();
+      struct file *fc= flist_find(&current_thread->fdtable, fd);
+
+      if (fc) {
+        unsigned int fs = file_length(fc);
+
+        if (pos > fs) {
+           pos = fs;
+        }
+
+        file_seek(fc, pos);
+      }
+
+      break;
+    }          
+
+    case SYS_TELL:
+    {
+      int fd = (int)esp[1];
+      struct thread *current_thread =  thread_current();
+      struct file *fc= flist_find(&current_thread->fdtable, fd);
+
+      if (!fc) {
+        f->eax = -1;
+      } else {
+        f->eax = file_tell(fc);
+      }
+
+      break;
+    }                                
+    case SYS_CLOSE:
+    {
+      int fd = (int)esp[1];
+      struct thread *current_thread =  thread_current();
+
+      struct file *fc = flist_remove(&current_thread->fdtable, fd);
+
+      if (fc) {
+        filesys_close(fc);
+      }
+
+      break;
+    }               
     default:
     {
       printf ("Executed an unknown system call!\n");
