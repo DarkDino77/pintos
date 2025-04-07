@@ -63,11 +63,12 @@ syscall_handler (struct intr_frame *f)
     {
       const char *name = (const char *)esp[1];
       unsigned int size = (unsigned int)esp[2];
-      
-      f->eax = filesys_create(name, size); 
-      
+
+      f->eax = filesys_create(name, size);
+
       break;
     }
+
     case SYS_REMOVE:
     {
       const char *name = (const char *)esp[1];
@@ -75,27 +76,29 @@ syscall_handler (struct intr_frame *f)
 
       break;
     }
+
     case SYS_OPEN:
     {
       const char *name = (const char *)esp[1];
-      struct file *fopend = filesys_open(name);
+      struct file *opened_file = filesys_open(name);
 
-      if(!fopend){
+      if(!opened_file){
         f->eax = -1;
       } else {
         struct thread *current_thread =  thread_current();
 
-        f->eax = flist_insert(&current_thread->fdtable, fopend);
+        f->eax = flist_insert(&current_thread->fdtable, opened_file);
       }
 
       break;
-    }                  
+    }
+
     case SYS_FILESIZE:
     {
-      int fd = (int)esp[1];
+      const int fd = (int)esp[1];
       struct thread *current_thread =  thread_current();
       struct file *fc= flist_find(&current_thread->fdtable, fd);
-      
+
       if (fc) {
         f->eax = file_length(fc);
       } else {
@@ -103,24 +106,27 @@ syscall_handler (struct intr_frame *f)
       }
 
       break;
-    }               
+    }
+
     case SYS_READ:
     {
-      int fd = esp[1];
+      const int fd = esp[1];
       uint8_t *buffer = (uint8_t *)esp[2];
-      unsigned int length = esp[3];
+      const unsigned int length = esp[3];
 
       if (fd != STDIN_FILENO) {
-        struct thread *current_thread =  thread_current();
+        /* fd is a regular file */
+        struct thread *current_thread = thread_current();
         struct file *fc= flist_find(&current_thread->fdtable, fd);
 
         if (fc) {
-          f->eax = file_read(fc, buffer,length);
+          f->eax = file_read(fc, buffer, length);
         } else {
           f->eax = -1;
         }
       }
       else {
+        /* fd is stdin */
         unsigned int i;
         for (i = 0; i < length; i++){
           uint8_t result = input_getc();
@@ -129,7 +135,7 @@ syscall_handler (struct intr_frame *f)
             result = '\n';
           }
 
-          putbuf(&result, 1);
+          putbuf((char *)&result, 1);
 
           buffer[i] = result;
         }
@@ -141,21 +147,23 @@ syscall_handler (struct intr_frame *f)
     }
     case SYS_WRITE:
     {
-      int fd = esp[1];
+      const int fd = esp[1];
       char *buffer = (char *)esp[2];
-      size_t length = (size_t)esp[3];
+      const size_t length = esp[3];
 
       if (fd != STDOUT_FILENO) {
+        /* fd is a regular file */
         struct thread *current_thread = thread_current();
         struct file *fc = flist_find(&current_thread->fdtable, fd);
 
         if (fc) {
-          f->eax = file_write(fc, buffer,length);
+          f->eax = file_write(fc, buffer, length);
         } else {
           f->eax = -1;
         }
       }
-      else {  
+      else {
+        /* fd is stdout */
         putbuf(buffer, length);
 
         f->eax = length;
@@ -165,28 +173,29 @@ syscall_handler (struct intr_frame *f)
 
     case SYS_SEEK:
     {
-      int fd = (int)esp[1];
-      unsigned int pos = (unsigned int)esp[2];
+      const int fd = (int)esp[1];
+      unsigned int pos = esp[2];
+
       struct thread *current_thread =  thread_current();
-      struct file *fc= flist_find(&current_thread->fdtable, fd);
+      struct file *fc = flist_find(&current_thread->fdtable, fd);
 
       if (fc) {
-        unsigned int fs = file_length(fc);
+        const unsigned int file_size = file_length(fc);
 
-        if (pos > fs) {
-           pos = fs;
+        if (pos > file_size) {
+           pos = file_size;
         }
 
         file_seek(fc, pos);
       }
 
       break;
-    }          
+    }
 
     case SYS_TELL:
     {
-      int fd = (int)esp[1];
-      struct thread *current_thread =  thread_current();
+      const int fd = (int)esp[1];
+      struct thread *current_thread = thread_current();
       struct file *fc= flist_find(&current_thread->fdtable, fd);
 
       if (!fc) {
@@ -196,10 +205,10 @@ syscall_handler (struct intr_frame *f)
       }
 
       break;
-    }                                
+    }
     case SYS_CLOSE:
     {
-      int fd = (int)esp[1];
+      const int fd = (int)esp[1];
       struct thread *current_thread =  thread_current();
 
       struct file *fc = flist_remove(&current_thread->fdtable, fd);
@@ -209,7 +218,7 @@ syscall_handler (struct intr_frame *f)
       }
 
       break;
-    }               
+    }
     default:
     {
       printf ("Executed an unknown system call!\n");

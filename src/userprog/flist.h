@@ -64,22 +64,16 @@
  * what size limit that may be appropriate.
  */
 
-
 #include <stddef.h>
 #include <stdbool.h>
 #include <stdio.h>
 
-/* do not forget the guard against multiple includes */
-
-#define FLIST_SIZE 32
-#define FIRST_VALID_FD (STDOUT_FILENO + 1)
-
-struct file;
+#define FLIST_CAPACITY 32
 
 struct flist {
-    struct file* content[FLIST_SIZE];
-    size_t free_slots[FLIST_SIZE];
-    size_t free_slots_size;
+    struct file* content[FLIST_CAPACITY];
+    int free_fds[FLIST_CAPACITY];
+    size_t free_fd_count;
 };
 
 void flist_init(struct flist *m);
