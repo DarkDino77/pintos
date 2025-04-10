@@ -51,6 +51,8 @@ void process_print_list()
 struct parameters_to_start_process
 {
   char* command_line;
+  struct semaphore sema;
+  bool success;
 };
 
 static void
@@ -81,7 +83,8 @@ process_execute (const char *command_line)
   /* COPY command line out of parent process memory */
   arguments.command_line = malloc(command_line_size);
   strlcpy(arguments.command_line, command_line, command_line_size);
-
+   arguments.success = false;
+   sema_init(&arguments.sema, 0);
 
   strlcpy_first_word (debug_name, command_line, 64);
 
@@ -91,9 +94,15 @@ process_execute (const char *command_line)
 
   process_id = thread_id;
 
-  /* AVOID bad stuff by turning off. YOU will fix this! */
-  power_off();
+   if (thread_id != -1) {
+      /* Only await start_process result if thread_create didn't fail */
+      sema_down(&arguments.sema);
 
+      if (!arguments.success) {
+         /* start_process failed, return -1 */
+         process_id = -1;
+      }
+   }
 
   /* WHICH thread may still be using this right now? */
   free(arguments.command_line);
@@ -135,6 +144,7 @@ start_process (struct parameters_to_start_process* parameters)
 
   success = load (file_name, &if_.eip, &if_.esp);
 
+
   debug("%s#%d: start_process(...): load returned %d\n",
         thread_current()->name,
         thread_current()->tid,
@@ -171,6 +181,8 @@ start_process (struct parameters_to_start_process* parameters)
         thread_current()->tid,
         parameters->command_line);
 
+   parameters->success = success;
+   sema_up(&parameters->sema);
 
   /* If load fail, quit. Load may fail for several reasons.
      Some simple examples:
