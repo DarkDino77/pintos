@@ -80,6 +80,7 @@ syscall_handler (struct intr_frame *f)
     case SYS_OPEN:
     {
       const char *name = (const char *)esp[1];
+      // memleack
       struct file *opened_file = filesys_open(name);
 
       if(!opened_file){
@@ -87,7 +88,12 @@ syscall_handler (struct intr_frame *f)
       } else {
         struct thread *current_thread =  thread_current();
 
-        f->eax = flist_insert(&current_thread->fdtable, opened_file);
+         int fd = flist_insert(&current_thread->fdtable, opened_file);
+        if (fd == -1){
+          filesys_close(opened_file)
+        }
+        f->eax = fd
+
       }
 
       break;
