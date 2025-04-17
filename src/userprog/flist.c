@@ -37,20 +37,23 @@ void flist_init(struct flist *fl)
 
 int flist_insert(struct flist* fl, struct file* v)
 {
-    ASSERT(fl->free_fd_count > 0);
+    if (fl->free_fd_count > 0){
 
-    const int fd = fl->free_fds[FLIST_CAPACITY - fl->free_fd_count];
-    const int index = fd_to_index(fd);
+        const int fd = fl->free_fds[FLIST_CAPACITY - fl->free_fd_count];
+        const int index = fd_to_index(fd);
 
-    fl->free_fd_count -= 1;
-    fl->content[index] = v;
+        fl->free_fd_count -= 1;
+        fl->content[index] = v;
 
-    return fd;
+        return fd;
+    }
+    
+    return -1;
 }
 
 struct file* flist_find(struct flist* fl, int fd)
 {
-    if(!fd_is_valid(fl, fd)){
+    if(!fd_is_valid(fl, fd)) {
       return NULL;
     }
 

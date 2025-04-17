@@ -29,5 +29,20 @@
 
  */
 
+#include "process.h"
+
+#define PLIST_CAPACITY 32
+#define INVALID_PID -1
+
+struct plist {
+  struct process content[PLIST_CAPACITY];
+  pid_t free_pids[PLIST_CAPACITY];
+  size_t free_pid_count;
+};
+
+void plist_init(void);
+pid_t plist_insert(struct process *proc);
+struct process *plist_find(pid_t pid);
+struct process *plist_remove(pid_t pid);
 
 #endif

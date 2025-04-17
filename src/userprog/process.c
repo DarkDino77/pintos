@@ -26,10 +26,24 @@
 #define HACK
 
 
+static struct process initialize_process(pid_t parent_pid) 
+{
+   struct process proc;
+   proc.parent_pid = parent_pid;
+   proc.alive_count = 2;
+   proc.is_free = false;
+   proc.exit_code = -1;
+
+   sema_init(&proc.parent_sema, 0);
+
+   return proc;
+}
+
 /* This function is called at boot time (threads/init.c) to initialize
  * the process subsystem. */
 void process_init(void)
 {
+   plist_init();
 }
 
 /* This function is currently never called. As thread_exit does not
@@ -52,7 +66,8 @@ struct parameters_to_start_process
 {
   char* command_line;
   struct semaphore sema;
-  bool success;
+  pid_t new_pid; /* If -1, we failed */
+  pid_t parent_pid;
 };
 
 static void
@@ -83,7 +98,8 @@ process_execute (const char *command_line)
   /* COPY command line out of parent process memory */
   arguments.command_line = malloc(command_line_size);
   strlcpy(arguments.command_line, command_line, command_line_size);
-   arguments.success = false;
+   arguments.new_pid = INVALID_PID;
+   arguments.parent_pid = thread_current()->pid;
    sema_init(&arguments.sema, 0);
 
   strlcpy_first_word (debug_name, command_line, 64);
@@ -92,17 +108,14 @@ process_execute (const char *command_line)
   thread_id = thread_create (debug_name, PRI_DEFAULT,
                              (thread_func*)start_process, &arguments);
 
-  process_id = thread_id;
+  //process_id = thread_id;
 
    if (thread_id != -1) {
       /* Only await start_process result if thread_create didn't fail */
       sema_down(&arguments.sema);
-
-      if (!arguments.success) {
-         /* start_process failed, return -1 */
-         process_id = -1;
-      }
    }
+
+   process_id = arguments.new_pid;
 
   /* WHICH thread may still be using this right now? */
   free(arguments.command_line);
@@ -173,7 +186,11 @@ start_process (struct parameters_to_start_process* parameters)
        for debug purposes. Disable the dump when it works. */
 
 //    dump_stack ( PHYS_BASE + 15, PHYS_BASE - if_.esp + 16 );
-
+      struct process new_proc = initialize_process(parameters->parent_pid);
+      const pid_t new_pid = plist_insert(&new_proc);
+      
+      thread_current()->pid = new_pid;
+      parameters->new_pid = new_pid;
   }
 
   debug("%s#%d: start_process(\"%s\") DONE\n",
@@ -181,8 +198,6 @@ start_process (struct parameters_to_start_process* parameters)
         thread_current()->tid,
         parameters->command_line);
 
-   parameters->success = success;
-   sema_up(&parameters->sema);
 
   /* If load fail, quit. Load may fail for several reasons.
      Some simple examples:
@@ -194,6 +209,8 @@ start_process (struct parameters_to_start_process* parameters)
   {
     thread_exit ();
   }
+
+  sema_up(&parameters->sema);
 
   /* Start the user process by simulating a return from an interrupt,
      implemented by intr_exit (in threads/intr-stubs.S). Because

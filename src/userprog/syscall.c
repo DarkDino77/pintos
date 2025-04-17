@@ -59,6 +59,16 @@ syscall_handler (struct intr_frame *f)
       thread_exit();
       break;
     }
+
+    case SYS_EXEC: 
+    {
+      const char *cmd_line = esp[1];
+      const pid_t pid = process_execute(cmd_line);
+
+      f->eax = pid;
+      break;
+    }
+
     case SYS_CREATE:
     {
       const char *name = (const char *)esp[1];
@@ -219,6 +229,9 @@ syscall_handler (struct intr_frame *f)
 
       break;
     }
+
+    
+
     default:
     {
       printf ("Executed an unknown system call!\n");
