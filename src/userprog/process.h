@@ -4,8 +4,6 @@
 #include "threads/thread.h"
 #include "threads/synch.h"
 
-typedef int pid_t;
-
 void process_init (void);
 void process_print_list (void);
 void process_exit (int status);

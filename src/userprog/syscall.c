@@ -13,6 +13,7 @@
 #include "userprog/pagedir.h"
 #include "userprog/process.h"
 #include "devices/input.h"
+#include "devices/timer.h"
 
 static void syscall_handler (struct intr_frame *);
 
@@ -62,7 +63,7 @@ syscall_handler (struct intr_frame *f)
 
     case SYS_EXEC: 
     {
-      const char *cmd_line = esp[1];
+      const char *cmd_line = (const char *)esp[1];
       const pid_t pid = process_execute(cmd_line);
 
       f->eax = pid;
@@ -230,7 +231,19 @@ syscall_handler (struct intr_frame *f)
       break;
     }
 
-    
+    case SYS_PLIST: 
+    {
+
+      break;
+    }
+
+    case SYS_SLEEP: 
+    {
+      const int millis = esp[1];
+      timer_msleep(millis);
+
+      break;
+    }
 
     default:
     {
