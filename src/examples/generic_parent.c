@@ -20,7 +20,6 @@ int main(int argc, char* argv[])
   char* child;
   int start;
   int count;
-
   if (argc != 4)
   {
      printf("Usage: %s CHILD S N\n", argv[0]);
@@ -43,6 +42,9 @@ int main(int argc, char* argv[])
 	printf("Could not start '%s'\n", cmd);
 	break;
      }
+
   }
+
+  plist();
   exit(start + i);
 }

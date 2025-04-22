@@ -46,21 +46,56 @@ void process_init(void)
    plist_init();
 }
 
+static void exit_process_helper(pid_t pid, struct process *proc, pid_t parent_pid)
+{
+   if (proc->parent_pid == parent_pid) {
+      proc->alive_count -= 1;
+
+      if (proc->alive_count == 0) {
+         plist_remove(pid);
+      }
+   }
+}
+
 /* This function is currently never called. As thread_exit does not
  * have an exit status parameter, this could be used to handle that
  * instead. Note however that all cleanup after a process must be done
  * in process_cleanup, and that process_cleanup are already called
  * from thread_exit - do not call cleanup twice! */
-void process_exit(int status UNUSED)
+void process_exit(int status)
 {
+   struct thread *curr_thread = thread_current();
+   const pid_t pid = curr_thread->pid;
+   struct process *proc = plist_find(pid);
+
+   proc->alive_count -= 1;
+   proc->exit_code = status;
+
+   if (proc->alive_count == 0) { 
+      plist_remove(pid);
+   }
+
+   plist_for_each(exit_process_helper, pid);
+   
+   thread_exit();
+}
+
+static void print_process_helper(pid_t pid, struct process *proc, int)
+{
+   printf("PID: %-4d Parent: %-4d Alive: %-4d Exit code: %-4d\n",
+      pid, proc->parent_pid, proc->alive_count, proc->exit_code
+   );
 }
 
 /* Print a list of all running processes. The list shall include all
  * relevant debug information in a clean, readable format. */
 void process_print_list()
 {
-}
+   printf("==== PROCESSES ====\n");
+   plist_for_each(print_process_helper, 0);
+   printf("===================\n");
 
+}
 
 struct parameters_to_start_process
 {
@@ -99,6 +134,8 @@ process_execute (const char *command_line)
   arguments.command_line = malloc(command_line_size);
   strlcpy(arguments.command_line, command_line, command_line_size);
    arguments.new_pid = INVALID_PID;
+
+   // TODO: set parent id to -1 if this is the first process
    arguments.parent_pid = thread_current()->pid;
    sema_init(&arguments.sema, 0);
 
@@ -205,12 +242,14 @@ start_process (struct parameters_to_start_process* parameters)
      - File do not contain a valid program
      - Not enough memory
   */
+
+  sema_up(&parameters->sema);
+
   if ( ! success )
   {
     thread_exit ();
   }
 
-  sema_up(&parameters->sema);
 
   /* Start the user process by simulating a return from an interrupt,
      implemented by intr_exit (in threads/intr-stubs.S). Because

@@ -31,7 +31,7 @@
 
 #include "process.h"
 
-#define PLIST_CAPACITY 32
+#define PLIST_CAPACITY 128
 #define INVALID_PID -1
 
 struct plist {
@@ -44,5 +44,6 @@ void plist_init(void);
 pid_t plist_insert(struct process *proc);
 struct process *plist_find(pid_t pid);
 struct process *plist_remove(pid_t pid);
+void plist_for_each(void (*exec)(pid_t, struct process *, int), int aux);
 
 #endif

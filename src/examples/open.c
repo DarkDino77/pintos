@@ -4,8 +4,10 @@
 
 int main(void)
 {
-    create("test.txt", 32);
-    int fd = open("test.txt");
-
+    plist();
+    exec("sumargv");
+    exec("sumargv");
+    sleep(5000);
+    plist();
     return 0;
 }

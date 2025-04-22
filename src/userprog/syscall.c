@@ -56,8 +56,7 @@ syscall_handler (struct intr_frame *f)
     }
     case SYS_EXIT:
     {
-      printf("System exit paramerter: %d\n", esp[1]);
-      thread_exit();
+      process_exit(esp[1]);
       break;
     }
 
@@ -233,7 +232,7 @@ syscall_handler (struct intr_frame *f)
 
     case SYS_PLIST: 
     {
-
+      process_print_list();
       break;
     }
 
