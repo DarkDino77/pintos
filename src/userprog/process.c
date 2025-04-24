@@ -52,25 +52,11 @@ void process_exit(int status)
 {
    struct thread *curr_thread = thread_current();
    const pid_t pid = curr_thread->pid;
+   ASSERT(pid != INVALID_PID);
    struct process *proc = plist_find(pid);
    ASSERT(proc);
 
-   proc->alive_count -= 1;
    proc->exit_code = status;
-
-   sema_up(&proc->parent_sema);
-
-   if (proc->parent_pid == -1) {
-      /* If this thread's parent is kernel, decrease again
-         so we remove ourselves */
-      proc->alive_count -= 1;
-   }
-
-   if (proc->alive_count == 0) { 
-      plist_remove(pid);
-   }
-
-   plist_for_each(exit_process_helper, pid);
 
    thread_exit();
 }
@@ -90,7 +76,6 @@ void process_print_list()
    printf("# PID    PARENT ALIVE  EXIT CODE\n");
    plist_for_each(print_process_helper, 0);
    printf("# ===========================\n");
-
 }
 
 struct parameters_to_start_process
@@ -135,7 +120,7 @@ process_execute (const char *command_line)
    arguments.parent_pid = thread_current()->pid;
    sema_init(&arguments.sema, 0);
 
-  strlcpy_first_word (debug_name, command_line, 64);  
+  strlcpy_first_word (debug_name, command_line, 64);
 
   /* SCHEDULES function `start_process' to run (LATER) */
   thread_id = thread_create (debug_name, PRI_DEFAULT,
@@ -274,7 +259,7 @@ process_wait (int child_id)
 
   debug("%s#%d: process_wait(%d) ENTERED\n",
         cur->name, cur->tid, child_id);
-  
+
    /* Yes! You need to do something good here ! */
   struct process *wait_proc = plist_find(child_id);
 
@@ -314,9 +299,32 @@ process_cleanup (void)
 {
   struct thread  *cur = thread_current ();
   uint32_t       *pd  = cur->pagedir;
-  int status = -1; // TODO: set exit code
+  const pid_t     pid = cur->pid;
+  struct process *proc = plist_find(pid);
+  int status = -1;
+
+  /* proc should always be found, unless this is the kernel thread. */
+  ASSERT(proc || (pid == INVALID_PID));
 
   debug("%s#%d: process_cleanup() ENTERED\n", cur->name, cur->tid);
+
+  /* Only handle exiting if this isn't the kernel process. */
+  if (pid != INVALID_PID) {
+    status = proc->exit_code;
+    proc->alive_count -= 1;
+
+    if (proc->parent_pid == INVALID_PID) {
+      /* If this thread's parent is kernel, decrease alive_count again so we remove ourselves. */
+      proc->alive_count -= 1;
+    }
+
+    if (proc->alive_count == 0) {
+      /* Both this process and it's parent are dead, remove the process */
+      plist_remove(pid);
+    }
+
+    plist_for_each(exit_process_helper, pid);
+  }
 
   /* Later tests DEPEND on this output to work correct. You will have
    * to find the actual exit status in your process list. It is
@@ -326,6 +334,10 @@ process_cleanup (void)
    * possibly before the printf is completed.)
    */
   printf("%s: exit(%d)\n", thread_name(), status);
+
+  if (pid != INVALID_PID) {
+    sema_up(&proc->parent_sema);
+  }
 
   /* Destroy the current process's page directory and switch back
      to the kernel-only page directory. */
@@ -343,7 +355,7 @@ process_cleanup (void)
       pagedir_destroy (pd);
     }
 
-    flist_for_each(&cur->fdtable, close_process_file, 0);
+  flist_for_each(&cur->fdtable, close_process_file, 0);
 
   debug("%s#%d: process_cleanup() DONE with status %d\n",
         cur->name, cur->tid, status);
@@ -364,4 +376,3 @@ process_activate (void)
      interrupts. */
   tss_update ();
 }
-
