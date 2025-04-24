@@ -23,13 +23,20 @@ void plist_init()
     process_list.free_pid_count = PLIST_CAPACITY;
 }
 
-int plist_insert(struct process *proc)
+pid_t plist_insert(const pid_t parent_pid)
 {
     if (process_list.free_pid_count > 0) {
         const int pid = process_list.free_pids[process_list.free_pid_count - 1];
         
         process_list.free_pid_count -= 1;
-        process_list.content[pid] = *proc;
+        
+        struct process *proc = &process_list.content[pid];
+        proc->parent_pid = parent_pid;
+        proc->alive_count = 2;
+        proc->is_free = false;
+        proc->exit_code = -1;
+
+        sema_init(&proc->parent_sema, 0);
 
         return pid;
     }

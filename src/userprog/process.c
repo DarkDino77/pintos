@@ -25,18 +25,6 @@
 /* HACK defines code you must remove and implement in a proper way */
 #define HACK
 
-
-static struct process initialize_process(pid_t parent_pid) 
-{
-   struct process proc;
-   proc.parent_pid = parent_pid;
-   proc.alive_count = 2;
-   proc.is_free = false;
-   proc.exit_code = -1;
-
-   return proc;
-}
-
 /* This function is called at boot time (threads/init.c) to initialize
  * the process subsystem. */
 void process_init(void)
@@ -147,7 +135,7 @@ process_execute (const char *command_line)
    arguments.parent_pid = thread_current()->pid;
    sema_init(&arguments.sema, 0);
 
-  strlcpy_first_word (debug_name, command_line, 64);
+  strlcpy_first_word (debug_name, command_line, 64);  
 
   /* SCHEDULES function `start_process' to run (LATER) */
   thread_id = thread_create (debug_name, PRI_DEFAULT,
@@ -233,13 +221,9 @@ start_process (struct parameters_to_start_process* parameters)
        for debug purposes. Disable the dump when it works. */
 
 //    dump_stack ( PHYS_BASE + 15, PHYS_BASE - if_.esp + 16 );
-      struct process new_proc = initialize_process(parameters->parent_pid);
-      const pid_t new_pid = plist_insert(&new_proc);
-
-      struct process *p = plist_find(new_pid);
-      sema_init(&p->parent_sema, 0);
+      const pid_t new_pid = plist_insert(parameters->parent_pid);
       thread_current()->pid = new_pid;
-      
+
       parameters->new_pid = new_pid;
   }
 
@@ -330,7 +314,7 @@ process_cleanup (void)
 {
   struct thread  *cur = thread_current ();
   uint32_t       *pd  = cur->pagedir;
-  int status = -1;
+  int status = -1; // TODO: set exit code
 
   debug("%s#%d: process_cleanup() ENTERED\n", cur->name, cur->tid);
 
