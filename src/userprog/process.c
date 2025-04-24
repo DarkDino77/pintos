@@ -34,8 +34,6 @@ static struct process initialize_process(pid_t parent_pid)
    proc.is_free = false;
    proc.exit_code = -1;
 
-   sema_init(&proc.parent_sema, 0);
-
    return proc;
 }
 
@@ -67,22 +65,31 @@ void process_exit(int status)
    struct thread *curr_thread = thread_current();
    const pid_t pid = curr_thread->pid;
    struct process *proc = plist_find(pid);
+   ASSERT(proc);
 
    proc->alive_count -= 1;
    proc->exit_code = status;
+
+   sema_up(&proc->parent_sema);
+
+   if (proc->parent_pid == -1) {
+      /* If this thread's parent is kernel, decrease again
+         so we remove ourselves */
+      proc->alive_count -= 1;
+   }
 
    if (proc->alive_count == 0) { 
       plist_remove(pid);
    }
 
    plist_for_each(exit_process_helper, pid);
-   
+
    thread_exit();
 }
 
 static void print_process_helper(pid_t pid, struct process *proc, int)
 {
-   printf("PID: %-4d Parent: %-4d Alive: %-4d Exit code: %-4d\n",
+   printf("# %-6d %-6d %-6d %-6d\n",
       pid, proc->parent_pid, proc->alive_count, proc->exit_code
    );
 }
@@ -91,9 +98,10 @@ static void print_process_helper(pid_t pid, struct process *proc, int)
  * relevant debug information in a clean, readable format. */
 void process_print_list()
 {
-   printf("==== PROCESSES ====\n");
+   printf("# ======== PROCESSES ========\n");
+   printf("# PID    PARENT ALIVE  EXIT CODE\n");
    plist_for_each(print_process_helper, 0);
-   printf("===================\n");
+   printf("# ===========================\n");
 
 }
 
@@ -150,6 +158,8 @@ process_execute (const char *command_line)
    if (thread_id != -1) {
       /* Only await start_process result if thread_create didn't fail */
       sema_down(&arguments.sema);
+   } else {
+      ASSERT(false);
    }
 
    process_id = arguments.new_pid;
@@ -225,8 +235,11 @@ start_process (struct parameters_to_start_process* parameters)
 //    dump_stack ( PHYS_BASE + 15, PHYS_BASE - if_.esp + 16 );
       struct process new_proc = initialize_process(parameters->parent_pid);
       const pid_t new_pid = plist_insert(&new_proc);
-      
+
+      struct process *p = plist_find(new_pid);
+      sema_init(&p->parent_sema, 0);
       thread_current()->pid = new_pid;
+      
       parameters->new_pid = new_pid;
   }
 
@@ -277,7 +290,17 @@ process_wait (int child_id)
 
   debug("%s#%d: process_wait(%d) ENTERED\n",
         cur->name, cur->tid, child_id);
-  /* Yes! You need to do something good here ! */
+  
+   /* Yes! You need to do something good here ! */
+  struct process *wait_proc = plist_find(child_id);
+
+  if (!wait_proc || wait_proc->parent_pid != cur->pid) {
+   return -1;
+  }
+
+  sema_down(&wait_proc->parent_sema);
+  status = wait_proc->exit_code;
+
   debug("%s#%d: process_wait(%d) RETURNS %d\n",
         cur->name, cur->tid, child_id, status);
 

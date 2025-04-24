@@ -69,6 +69,16 @@ syscall_handler (struct intr_frame *f)
       break;
     }
 
+    case SYS_WAIT: 
+    {
+      const pid_t pid = esp[1];
+      const int status = process_wait(pid);
+
+      f->eax = status;
+
+      break;
+    }
+
     case SYS_CREATE:
     {
       const char *name = (const char *)esp[1];
