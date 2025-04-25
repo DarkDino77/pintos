@@ -42,25 +42,166 @@ const int argc[] = {
   0, 1
 };
 
+static int
+handle_open(int32_t *esp)
+{
+  const char *name = (const char *)esp[1];
+  struct file *opened_file = filesys_open(name);
+
+  if (!opened_file) {
+    return -1;
+  }
+
+  struct thread *current_thread =  thread_current();
+
+  return flist_insert(&current_thread->fdtable, opened_file);
+}
+
+static int
+handle_filesize(int32_t *esp)
+{
+  const int fd = esp[1];
+  struct thread *current_thread =  thread_current();
+  struct file *fc= flist_find(&current_thread->fdtable, fd);
+
+  if (fc) {
+    return file_length(fc);
+  }
+
+  return -1;
+}
+
+static int
+handle_read(int32_t *esp)
+{
+  const int fd = esp[1];
+  uint8_t *buffer = (uint8_t *)esp[2];
+  const unsigned int length = esp[3];
+
+  if (fd != STDIN_FILENO) {
+    /* fd is a regular file */
+    struct thread *current_thread = thread_current();
+    struct file *fc= flist_find(&current_thread->fdtable, fd);
+
+    if (fc) {
+      return file_read(fc, buffer, length);
+    } else {
+      return -1;
+    }
+  } else {
+    /* fd is stdin */
+    unsigned int i;
+    for (i = 0; i < length; i++){
+      uint8_t result = input_getc();
+
+      if (result == '\r') {
+        result = '\n';
+      }
+
+      putbuf((char *)&result, 1);
+
+      buffer[i] = result;
+    }
+
+    return i;
+  }
+}
+
+static int
+handle_write(int32_t *esp)
+{
+  const int fd = esp[1];
+  char *buffer = (char *)esp[2];
+  const size_t length = esp[3];
+
+  if (fd != STDOUT_FILENO) {
+    /* fd is a regular file */
+    struct thread *current_thread = thread_current();
+    struct file *fc = flist_find(&current_thread->fdtable, fd);
+
+    if (fc) {
+      return file_write(fc, buffer, length);
+    } else {
+      return -1;
+    }
+  } else {
+    /* fd is stdout */
+    putbuf(buffer, length);
+
+    return length;
+  }
+}
+
+static void
+handle_seek(int32_t *esp)
+{
+  const int fd = (int)esp[1];
+  unsigned int pos = esp[2];
+
+  struct thread *current_thread =  thread_current();
+  struct file *fc = flist_find(&current_thread->fdtable, fd);
+
+  if (fc) {
+    const unsigned int file_size = file_length(fc);
+
+    if (pos > file_size) {
+      pos = file_size;
+    }
+
+    file_seek(fc, pos);
+  }
+}
+
+
+static unsigned int
+handle_tell(int32_t *esp)
+{
+  const int fd = esp[1];
+
+  struct thread *current_thread = thread_current();
+  struct file *fc= flist_find(&current_thread->fdtable, fd);
+
+  if (!fc) {
+    return -1;
+  }
+
+  return file_tell(fc);
+}
+
+static void
+handle_close(int32_t *esp)
+{
+  const int fd = (int)esp[1];
+  struct thread *current_thread =  thread_current();
+
+  struct file *fc = flist_remove(&current_thread->fdtable, fd);
+
+  if (fc) {
+    filesys_close(fc);
+  }
+}
+
 static void
 syscall_handler (struct intr_frame *f)
 {
   int32_t* esp = (int32_t*)f->esp;
 
-  switch ( esp[0] /* retrive syscall number */ )
+  switch ( esp[0])
   {
     case SYS_HALT:
     {
+
       power_off();
       break;
     }
     case SYS_EXIT:
     {
       process_exit(esp[1]);
+
       break;
     }
 
-    case SYS_EXEC: 
+    case SYS_EXEC:
     {
       const char *cmd_line = (const char *)esp[1];
       const pid_t pid = process_execute(cmd_line);
@@ -69,7 +210,7 @@ syscall_handler (struct intr_frame *f)
       break;
     }
 
-    case SYS_WAIT: 
+    case SYS_WAIT:
     {
       const pid_t pid = esp[1];
       const int status = process_wait(pid);
@@ -99,154 +240,59 @@ syscall_handler (struct intr_frame *f)
 
     case SYS_OPEN:
     {
-      const char *name = (const char *)esp[1];
-      struct file *opened_file = filesys_open(name);
-
-      if(!opened_file){
-        f->eax = -1;
-      } else {
-        struct thread *current_thread =  thread_current();
-
-        f->eax = flist_insert(&current_thread->fdtable, opened_file);
-      }
+      f->eax = handle_open(esp);
 
       break;
     }
 
     case SYS_FILESIZE:
     {
-      const int fd = (int)esp[1];
-      struct thread *current_thread =  thread_current();
-      struct file *fc= flist_find(&current_thread->fdtable, fd);
-
-      if (fc) {
-        f->eax = file_length(fc);
-      } else {
-        f->eax = -1;
-      }
+      f->eax = handle_filesize(esp);
 
       break;
     }
 
     case SYS_READ:
     {
-      const int fd = esp[1];
-      uint8_t *buffer = (uint8_t *)esp[2];
-      const unsigned int length = esp[3];
-
-      if (fd != STDIN_FILENO) {
-        /* fd is a regular file */
-        struct thread *current_thread = thread_current();
-        struct file *fc= flist_find(&current_thread->fdtable, fd);
-
-        if (fc) {
-          f->eax = file_read(fc, buffer, length);
-        } else {
-          f->eax = -1;
-        }
-      }
-      else {
-        /* fd is stdin */
-        unsigned int i;
-        for (i = 0; i < length; i++){
-          uint8_t result = input_getc();
-
-          if (result == '\r') {
-            result = '\n';
-          }
-
-          putbuf((char *)&result, 1);
-
-          buffer[i] = result;
-        }
-
-        f->eax = i;
-      }
+      f->eax = handle_read(esp);
 
       break;
     }
     case SYS_WRITE:
     {
-      const int fd = esp[1];
-      char *buffer = (char *)esp[2];
-      const size_t length = esp[3];
+      f->eax = handle_write(esp);
 
-      if (fd != STDOUT_FILENO) {
-        /* fd is a regular file */
-        struct thread *current_thread = thread_current();
-        struct file *fc = flist_find(&current_thread->fdtable, fd);
-
-        if (fc) {
-          f->eax = file_write(fc, buffer, length);
-        } else {
-          f->eax = -1;
-        }
-      }
-      else {
-        /* fd is stdout */
-        putbuf(buffer, length);
-
-        f->eax = length;
-      }
       break;
     }
 
     case SYS_SEEK:
     {
-      const int fd = (int)esp[1];
-      unsigned int pos = esp[2];
-
-      struct thread *current_thread =  thread_current();
-      struct file *fc = flist_find(&current_thread->fdtable, fd);
-
-      if (fc) {
-        const unsigned int file_size = file_length(fc);
-
-        if (pos > file_size) {
-           pos = file_size;
-        }
-
-        file_seek(fc, pos);
-      }
+      handle_seek(esp);
 
       break;
     }
 
     case SYS_TELL:
     {
-      const int fd = (int)esp[1];
-      struct thread *current_thread = thread_current();
-      struct file *fc= flist_find(&current_thread->fdtable, fd);
-
-      if (!fc) {
-        f->eax = -1;
-      } else {
-        f->eax = file_tell(fc);
-      }
+      f->eax = handle_tell(esp);
 
       break;
     }
     case SYS_CLOSE:
     {
-      const int fd = (int)esp[1];
-      struct thread *current_thread =  thread_current();
-
-      struct file *fc = flist_remove(&current_thread->fdtable, fd);
-
-      if (fc) {
-        filesys_close(fc);
-      }
+      handle_close(esp);
 
       break;
     }
 
-    case SYS_PLIST: 
+    case SYS_PLIST:
     {
       process_print_list();
+
       break;
     }
 
-    case SYS_SLEEP: 
+    case SYS_SLEEP:
     {
       const int millis = esp[1];
       timer_msleep(millis);
