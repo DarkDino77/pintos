@@ -126,13 +126,9 @@ process_execute (const char *command_line)
   thread_id = thread_create (debug_name, PRI_DEFAULT,
                              (thread_func*)start_process, &arguments);
 
-  //process_id = thread_id;
-
    if (thread_id != -1) {
       /* Only await start_process result if thread_create didn't fail */
       sema_down(&arguments.sema);
-   } else {
-      ASSERT(false);
    }
 
    process_id = arguments.new_pid;

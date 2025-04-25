@@ -31,7 +31,7 @@
 
 #include "process.h"
 
-#define PLIST_CAPACITY 512
+#define PLIST_CAPACITY 128
 #define INVALID_PID -1
 
 struct plist {

@@ -71,6 +71,8 @@ int main(int argc, char* argv[])
       pid[i] = exec(cmd);
     }
 
+    plist();
+
     /* There will never be more than 'simul' processes running
      * simultaneously, but in total there will be a lot of processes
      * (repeat * simul). Just as you can expect in a real system.
