@@ -4,10 +4,12 @@
 
 int main(void)
 {
-    plist();
-    exec("sumargv");
-    exec("sumargv");
-    sleep(5000);
-    plist();
+    pid_t p = exec("sumargv");
+    int i = wait(p);
+    printf("%d\n", i);
+
+    i = wait(p);
+
+    printf("%d\n", i);
     return 0;
 }

@@ -262,18 +262,29 @@ process_wait (int child_id)
 
    /* Yes! You need to do something good here ! */
   struct process *wait_proc = plist_find(child_id);
+  const bool wait_allowed = wait_proc && (wait_proc->parent_pid == cur->pid);
 
-  if (!wait_proc || wait_proc->parent_pid != cur->pid) {
+  if (!wait_allowed) {
    return -1;
   }
 
-  sema_down(&wait_proc->parent_sema);
+  sema_down(&wait_proc->wait_sema);
   status = wait_proc->exit_code;
+
+  /* We have waited for the child so it's no longer needed, we can remove it. */
+  // TODO: is this a good idea?
+  plist_remove(child_id);
 
   debug("%s#%d: process_wait(%d) RETURNS %d\n",
         cur->name, cur->tid, child_id, status);
 
   return status;
+}
+
+static void
+close_process_file(int, struct file *f, int)
+{
+   file_close(f);
 }
 
 /* Free the current process's resources. This function is called
@@ -287,13 +298,6 @@ process_wait (int child_id)
    or initialized to something sane, or else that any such situation
    is detected.
 */
-
-static void
-close_process_file(int, struct file *f, int)
-{
-   file_close(f);
-}
-
 void
 process_cleanup (void)
 {
@@ -336,7 +340,7 @@ process_cleanup (void)
   printf("%s: exit(%d)\n", thread_name(), status);
 
   if (pid != INVALID_PID) {
-    sema_up(&proc->parent_sema);
+    sema_up(&proc->wait_sema);
   }
 
   /* Destroy the current process's page directory and switch back
