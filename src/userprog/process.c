@@ -81,7 +81,7 @@ void process_print_list()
 struct parameters_to_start_process
 {
   char* command_line;
-  struct semaphore sema;
+  struct semaphore process_started_sema;
   pid_t new_pid; /* If -1, we failed */
   pid_t parent_pid;
 };
@@ -116,9 +116,8 @@ process_execute (const char *command_line)
   strlcpy(arguments.command_line, command_line, command_line_size);
    arguments.new_pid = INVALID_PID;
 
-   // TODO: set parent id to -1 if this is the first process
    arguments.parent_pid = thread_current()->pid;
-   sema_init(&arguments.sema, 0);
+   sema_init(&arguments.process_started_sema, 0);
 
   strlcpy_first_word (debug_name, command_line, 64);
 
@@ -128,7 +127,7 @@ process_execute (const char *command_line)
 
    if (thread_id != -1) {
       /* Only await start_process result if thread_create didn't fail */
-      sema_down(&arguments.sema);
+      sema_down(&arguments.process_started_sema);
    }
 
    process_id = arguments.new_pid;
@@ -221,7 +220,7 @@ start_process (struct parameters_to_start_process* parameters)
      - Not enough memory
   */
 
-  sema_up(&parameters->sema);
+  sema_up(&parameters->process_started_sema);
 
   if ( ! success )
   {
@@ -268,7 +267,6 @@ process_wait (int child_id)
   status = wait_proc->exit_code;
 
   /* We have waited for the child so it's no longer needed, we can remove it. */
-  // TODO: is this a good idea?
   plist_remove(child_id);
 
   debug("%s#%d: process_wait(%d) RETURNS %d\n",
