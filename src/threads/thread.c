@@ -13,6 +13,7 @@
 #include "threads/vaddr.h"
 #ifdef USERPROG
 #include "userprog/process.h"
+#include "userprog/plist.h"
 #endif
 
 /* Random value for struct thread's `magic' member.
@@ -113,6 +114,7 @@ init_thread (struct thread *t, const char *name, int priority)
   t->stack = (uint8_t *) t + PGSIZE;
   t->priority = priority;
   t->magic = THREAD_MAGIC;
+  t->pid = INVALID_PID; /* Set to -1 to indicate that it's a kernel thread*/
 
   /* YES! You may want add stuff here. */
   flist_init(&t->fdtable);

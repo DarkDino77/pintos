@@ -16,6 +16,8 @@ enum thread_status
     THREAD_DYING        /* About to be destroyed. */
   };
 
+typedef int pid_t;
+
 /* Thread identifier type.
    You can redefine this to whatever type you like. */
 typedef int tid_t;
@@ -100,6 +102,7 @@ struct thread
     /* Owned by userprog/process.c. */
     uint32_t *pagedir;                  /* Page directory. */
     struct flist fdtable;
+    pid_t pid; /* pid of owning process */
 #endif
 
     /* Owned by thread.c. */

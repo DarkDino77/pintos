@@ -25,11 +25,22 @@
 /* HACK defines code you must remove and implement in a proper way */
 #define HACK
 
-
 /* This function is called at boot time (threads/init.c) to initialize
  * the process subsystem. */
 void process_init(void)
 {
+   plist_init();
+}
+
+static void exit_process_helper(pid_t pid, struct process *proc, pid_t parent_pid)
+{
+   if (proc->parent_pid == parent_pid) {
+      proc->alive_count -= 1;
+
+      if (proc->alive_count == 0) {
+         plist_remove(pid);
+      }
+   }
 }
 
 /* This function is currently never called. As thread_exit does not
@@ -37,20 +48,42 @@ void process_init(void)
  * instead. Note however that all cleanup after a process must be done
  * in process_cleanup, and that process_cleanup are already called
  * from thread_exit - do not call cleanup twice! */
-void process_exit(int status UNUSED)
+void process_exit(int status)
 {
+   struct thread *curr_thread = thread_current();
+   const pid_t pid = curr_thread->pid;
+   ASSERT(pid != INVALID_PID);
+   struct process *proc = plist_find(pid);
+   ASSERT(proc);
+
+   proc->exit_code = status;
+
+   thread_exit();
+}
+
+static void print_process_helper(pid_t pid, struct process *proc, int)
+{
+   printf("# %-6d %-6d %-6d %-6d\n",
+      pid, proc->parent_pid, proc->alive_count, proc->exit_code
+   );
 }
 
 /* Print a list of all running processes. The list shall include all
  * relevant debug information in a clean, readable format. */
 void process_print_list()
 {
+   printf("# ======== PROCESSES ========\n");
+   printf("# PID    PARENT ALIVE  EXIT CODE\n");
+   plist_for_each(print_process_helper, 0);
+   printf("# ===========================\n");
 }
-
 
 struct parameters_to_start_process
 {
   char* command_line;
+  struct semaphore process_started_sema;
+  pid_t new_pid; /* If -1, we failed */
+  pid_t parent_pid;
 };
 
 static void
@@ -81,7 +114,10 @@ process_execute (const char *command_line)
   /* COPY command line out of parent process memory */
   arguments.command_line = malloc(command_line_size);
   strlcpy(arguments.command_line, command_line, command_line_size);
+   arguments.new_pid = INVALID_PID;
 
+   arguments.parent_pid = thread_current()->pid;
+   sema_init(&arguments.process_started_sema, 0);
 
   strlcpy_first_word (debug_name, command_line, 64);
 
@@ -89,11 +125,12 @@ process_execute (const char *command_line)
   thread_id = thread_create (debug_name, PRI_DEFAULT,
                              (thread_func*)start_process, &arguments);
 
-  process_id = thread_id;
+   if (thread_id != -1) {
+      /* Only await start_process result if thread_create didn't fail */
+      sema_down(&arguments.process_started_sema);
+   }
 
-  /* AVOID bad stuff by turning off. YOU will fix this! */
-  power_off();
-
+   process_id = arguments.new_pid;
 
   /* WHICH thread may still be using this right now? */
   free(arguments.command_line);
@@ -135,6 +172,7 @@ start_process (struct parameters_to_start_process* parameters)
 
   success = load (file_name, &if_.eip, &if_.esp);
 
+
   debug("%s#%d: start_process(...): load returned %d\n",
         thread_current()->name,
         thread_current()->tid,
@@ -163,7 +201,10 @@ start_process (struct parameters_to_start_process* parameters)
        for debug purposes. Disable the dump when it works. */
 
 //    dump_stack ( PHYS_BASE + 15, PHYS_BASE - if_.esp + 16 );
+      const pid_t new_pid = plist_insert(parameters->parent_pid);
+      thread_current()->pid = new_pid;
 
+      parameters->new_pid = new_pid;
   }
 
   debug("%s#%d: start_process(\"%s\") DONE\n",
@@ -178,10 +219,14 @@ start_process (struct parameters_to_start_process* parameters)
      - File do not contain a valid program
      - Not enough memory
   */
+
+  sema_up(&parameters->process_started_sema);
+
   if ( ! success )
   {
     thread_exit ();
   }
+
 
   /* Start the user process by simulating a return from an interrupt,
      implemented by intr_exit (in threads/intr-stubs.S). Because
@@ -209,11 +254,31 @@ process_wait (int child_id)
 
   debug("%s#%d: process_wait(%d) ENTERED\n",
         cur->name, cur->tid, child_id);
-  /* Yes! You need to do something good here ! */
+
+   /* Yes! You need to do something good here ! */
+  struct process *wait_proc = plist_find(child_id);
+  const bool wait_allowed = wait_proc && (wait_proc->parent_pid == cur->pid);
+
+  if (!wait_allowed) {
+   return -1;
+  }
+
+  sema_down(&wait_proc->wait_sema);
+  status = wait_proc->exit_code;
+
+  /* We have waited for the child so it's no longer needed, we can remove it. */
+  plist_remove(child_id);
+
   debug("%s#%d: process_wait(%d) RETURNS %d\n",
         cur->name, cur->tid, child_id, status);
 
   return status;
+}
+
+static void
+close_process_file(int, struct file *f, int)
+{
+   file_close(f);
 }
 
 /* Free the current process's resources. This function is called
@@ -227,21 +292,37 @@ process_wait (int child_id)
    or initialized to something sane, or else that any such situation
    is detected.
 */
-
-static void
-close_process_file(int, struct file *f, int)
-{
-   file_close(f);
-}
-
 void
 process_cleanup (void)
 {
   struct thread  *cur = thread_current ();
   uint32_t       *pd  = cur->pagedir;
+  const pid_t     pid = cur->pid;
+  struct process *proc = plist_find(pid);
   int status = -1;
 
+  /* proc should always be found, unless this is the kernel thread. */
+  ASSERT(proc || (pid == INVALID_PID));
+
   debug("%s#%d: process_cleanup() ENTERED\n", cur->name, cur->tid);
+
+  /* Only handle exiting if this isn't the kernel process. */
+  if (pid != INVALID_PID) {
+    status = proc->exit_code;
+    proc->alive_count -= 1;
+
+    if (proc->parent_pid == INVALID_PID) {
+      /* If this thread's parent is kernel, decrease alive_count again so we remove ourselves. */
+      proc->alive_count -= 1;
+    }
+
+    if (proc->alive_count == 0) {
+      /* Both this process and it's parent are dead, remove the process */
+      plist_remove(pid);
+    }
+
+    plist_for_each(exit_process_helper, pid);
+  }
 
   /* Later tests DEPEND on this output to work correct. You will have
    * to find the actual exit status in your process list. It is
@@ -251,6 +332,10 @@ process_cleanup (void)
    * possibly before the printf is completed.)
    */
   printf("%s: exit(%d)\n", thread_name(), status);
+
+  if (pid != INVALID_PID) {
+    sema_up(&proc->wait_sema);
+  }
 
   /* Destroy the current process's page directory and switch back
      to the kernel-only page directory. */
@@ -268,7 +353,7 @@ process_cleanup (void)
       pagedir_destroy (pd);
     }
 
-    flist_for_each(&cur->fdtable, close_process_file, 0);
+  flist_for_each(&cur->fdtable, close_process_file, 0);
 
   debug("%s#%d: process_cleanup() DONE with status %d\n",
         cur->name, cur->tid, status);
@@ -289,4 +374,3 @@ process_activate (void)
      interrupts. */
   tss_update ();
 }
-

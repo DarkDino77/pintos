@@ -57,7 +57,7 @@
  * A (very) simple implementation data structure equivalent to a C++
  * std::map is recommended.
  *
- * This structure can be placed either globally or locally for each
+ * This structure capn be placed either globally or locally for each
  * process. If you go for a global map, consider how to remember which
  * process that opened each file. If you go for a local map, consider
  * where to declare and initialize it correctly. In both cases, consider

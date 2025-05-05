@@ -47,12 +47,13 @@ int flist_insert(struct flist* fl, struct file* v)
 
         return fd;
     }
-    return -1
+    
+    return -1;
 }
 
 struct file* flist_find(struct flist* fl, int fd)
 {
-    if(!fd_is_valid(fl, fd)){
+    if(!fd_is_valid(fl, fd)) {
       return NULL;
     }
 

@@ -1,0 +1,256 @@
+#!/usr/bin/env python3
+
+import argparse
+import subprocess
+import re
+from concurrent import futures
+
+class Lab:
+    number: int
+    part: str
+
+    def __init__(self, n, p):
+        self.number = n
+
+        # If the lab part is eg. 'bc', choose the higher letter
+        if p is not None and len(p) > 1:
+            p = max(*p)
+
+        self.part = p
+
+    # Operator overloads first compare number, then part if the lab numbers are equal
+    def __le__(self, other):
+        if self.number is other.number:
+            if self.part is None:
+                return other.part is None
+            elif other.part is None:
+                return True
+
+            return self.part <= other.part
+
+        return self.number <= other.number
+
+    def __ge__(self, other):
+        if self.number is other.number:
+            if self.part is None:
+                return other.part is None
+            elif other.part is None:
+                return True
+
+            return self.part >= other.part
+
+        return self.number >= other.number
+
+    def __str__(self):
+        return f"{self.number}{self.part}"
+
+TESTS = [
+    ('tests/userprog/halt',              Lab(2, 'a')),
+    ('tests/userprog/exit',              Lab(2, 'a')),
+    ('tests/dagjo/check-close',          Lab(2, 'c')),
+    ('tests/userprog/create-normal',     Lab(2, 'c')),
+    ('tests/userprog/create-empty',      Lab(2, 'c')),
+    ('tests/userprog/create-long',       Lab(2, 'c')),
+    ('tests/userprog/create-exists',     Lab(2, 'c')),
+    ('tests/userprog/open-normal',       Lab(2, 'c')),
+    ('tests/userprog/open-missing',      Lab(2, 'c')),
+    ('tests/userprog/open-empty',        Lab(2, 'c')),
+    ('tests/userprog/open-twice',        Lab(2, 'c')),
+    ('tests/userprog/close-normal',      Lab(2, 'c')),
+    ('tests/userprog/close-twice',       Lab(2, 'c')),
+    ('tests/userprog/close-stdin',       Lab(2, 'c')),
+    ('tests/userprog/close-stdout',      Lab(2, 'c')),
+    ('tests/userprog/read-normal',       Lab(2, 'c')),
+    ('tests/userprog/read-zero',         Lab(2, 'c')),
+    ('tests/userprog/read-stdout',       Lab(2, 'c')),
+    ('tests/userprog/write-normal',      Lab(2, 'c')),
+    ('tests/userprog/write-zero',        Lab(2, 'c')),
+    ('tests/userprog/write-stdin',       Lab(2, 'c')),
+    ('tests/klaar/low-mem',              Lab(3, 'b')),
+    ('tests/klaar/exec-corrupt',         Lab(3, 'b')),
+    ('tests/userprog/exec-missing',      Lab(3, 'b')),
+    ('tests/filst/sc-wait-wrong',        Lab(3, 'd')),
+    ('tests/userprog/exec-once',         Lab(3, 'd')),
+    ('tests/userprog/exec-multiple',     Lab(3, 'd')),
+    ('tests/userprog/wait-simple',       Lab(3, 'd')),
+    ('tests/userprog/wait-twice',        Lab(3, 'd')),
+    ('tests/userprog/multi-recurse',     Lab(3, 'd')),
+    ('tests/userprog/multi-child-fd',    Lab(3, 'd')),
+    ('tests/userprog/args-none',         Lab(3, 'd')),
+    ('tests/userprog/args-single',       Lab(3, 'd')),
+    ('tests/userprog/args-multiple',     Lab(3, 'd')),
+    ('tests/userprog/args-many',         Lab(3, 'd')),
+    ('tests/userprog/args-dbl-space',    Lab(3, 'd')),
+    ('tests/userprog/exec-arg',          Lab(3, 'd')),
+    ('tests/klaar/pfs',                  Lab(4, 'c')),
+    ('tests/filesys/base/syn-read',      Lab(4, 'c')),
+    ('tests/filesys/base/syn-remove',    Lab(4, 'c')),
+    ('tests/filesys/base/syn-write',     Lab(4, 'c')),
+    ('tests/klaar/read-bad-buf',         Lab(5, 'b')),
+    ('tests/filst/sc-bad-write',         Lab(5, 'b')),
+    ('tests/filst/sc-bad-close',         Lab(5, 'b')),
+    ('tests/filst/sc-bad-nr-1',          Lab(5, 'b')),
+    ('tests/filst/sc-bad-nr-2',          Lab(5, 'b')),
+    ('tests/filst/sc-bad-nr-3',          Lab(5, 'b')),
+    ('tests/filst/sc-bad-align-1',       Lab(5, 'b')),
+    ('tests/filst/sc-bad-align-2',       Lab(5, 'b')),
+    ('tests/filst/sc-bad-exit',          Lab(5, 'b')),
+    ('tests/filst/sc-bad-buf',           Lab(5, 'b')),
+    ('tests/filst/sc-bad-create',        Lab(5, 'b')),
+    ('tests/filst/sc-bad-open',          Lab(5, 'b')),
+    ('tests/userprog/sc-bad-sp',         Lab(5, 'b')),
+    ('tests/userprog/sc-bad-arg',        Lab(5, 'b')),
+    ('tests/userprog/sc-boundary',       Lab(5, 'b')),
+    ('tests/userprog/sc-boundary-2',     Lab(5, 'b')),
+    ('tests/userprog/create-null',       Lab(5, 'b')),
+    ('tests/userprog/create-bad-ptr',    Lab(5, 'b')),
+    ('tests/userprog/create-bound',      Lab(5, 'b')),
+    ('tests/userprog/open-boundary',     Lab(5, 'b')),
+    ('tests/userprog/open-null',         Lab(5, 'b')),
+    ('tests/userprog/open-bad-ptr',      Lab(5, 'b')),
+    ('tests/userprog/close-bad-fd',      Lab(5, 'b')),
+    ('tests/userprog/read-bad-ptr',      Lab(5, 'b')),
+    ('tests/userprog/read-boundary',     Lab(5, 'b')),
+    ('tests/userprog/read-bad-fd',       Lab(5, 'b')),
+    ('tests/userprog/write-bad-ptr',     Lab(5, 'b')),
+    ('tests/userprog/write-boundary',    Lab(5, 'b')),
+    ('tests/userprog/write-bad-fd',      Lab(5, 'b')),
+    ('tests/userprog/exec-bad-ptr',      Lab(5, 'b')),
+    ('tests/userprog/wait-killed',       Lab(5, 'b')),
+    ('tests/userprog/wait-bad-pid',      Lab(5, 'b')),
+    ('tests/filesys/base/lg-create',     Lab(5, 'b')),
+    ('tests/filesys/base/lg-full',       Lab(5, 'b')),
+    ('tests/filesys/base/lg-random',     Lab(5, 'b')),
+    ('tests/filesys/base/lg-seq-block',  Lab(5, 'b')),
+    ('tests/filesys/base/lg-seq-random', Lab(5, 'b')),
+    ('tests/filesys/base/sm-create',     Lab(5, 'b')),
+    ('tests/filesys/base/sm-full',       Lab(5, 'b')),
+    ('tests/filesys/base/sm-random',     Lab(5, 'b')),
+    ('tests/filesys/base/sm-seq-block',  Lab(5, 'b')),
+    ('tests/filesys/base/sm-seq-random', Lab(5, 'b'))
+]
+
+GREEN  = '\x1b[32m'
+RED    = '\x1b[31m'
+RESET  = '\x1b[0m'
+YELLOW = '\x1b[33m'
+CYAN   = '\x1b[36m'
+BOLD   = '\x1b[1m'
+NORMAL = '\x1b[22m'
+
+
+def run_tests(min_lab, max_lab, jobs):
+    successes = 0
+
+    with futures.ThreadPoolExecutor(jobs) as tp:
+        futs = []
+
+        for test in TESTS:
+            if should_run_test(test[1], min_lab, max_lab):
+                fut = tp.submit(run_single_test, test)
+                futs.append(fut)
+
+        for fut in futs:
+            result = fut.result()
+
+            if result is not None:
+                successes += result
+            else:
+                print(f"{RED}Unable to run test '{test[0]}'.{RESET}")
+
+    print(f"\n{CYAN}Passed {successes}/{len(futs)} tests.{RESET}")
+
+
+def print_tests(min_lab, max_lab):
+    for t in TESTS:
+        lab = t[1]
+
+        if should_run_test(lab, min_lab, max_lab):
+            print(f"{BOLD}{lab.number}{lab.part}.{NORMAL} {t[0]}")
+
+
+def run_single_test(test):
+    name = test[0]
+    result = subprocess.run(['pintos-single-test', name], capture_output=True, text=True)
+
+    if result.returncode != 0:
+        return None
+
+    success = print_test_output(test, result.stdout)
+
+    return success
+
+
+def print_test_output(test, output):
+    output = output.splitlines()[1:]
+    name = test[0]
+    lab = test[1]
+
+    if len(output) > 0:
+        if output[0].startswith('pass'):
+            print(f"{GREEN}PASS '{name}' ({lab}).{RESET}")
+            return True
+        elif output[0].startswith('FAIL'):
+            print(f"{RED}FAIL '{name}' ({lab}):{RESET}")
+
+            for line in output[1:]:
+                print(f"{YELLOW}    {line}{RESET}")
+
+            return False
+
+    return False
+
+def should_run_test(test, min_lab, max_lab):
+    if min_lab.number is None and max_lab.number is None:
+        # Not supplying lab numbers is interpreted as wanting to run all tests
+        return True
+
+    return test >= min_lab and test <= max_lab
+
+
+def parse_lab(lab):
+    if lab is None:
+        return Lab(None, None)
+
+    m = re.search('([0-9]+)([a-zA-Z]*)', lab)
+
+    if m is None:
+        return None
+
+    number = m.group(1)
+    part = m.group(2).lower() or None
+
+    if number is None or not number.isdecimal():
+        return None
+
+    return Lab(int(number), part)
+
+
+def main():
+    parser = argparse.ArgumentParser(prog='run_tests')
+
+    parser.add_argument('low', nargs='?', default=None)
+    parser.add_argument('high', nargs='?', default=None)
+    parser.add_argument('-j', '--jobs', type=int, default=8)
+    parser.add_argument('-l', '--list', action='store_true', default=False, dest='list_tests')
+
+    args = parser.parse_args()
+
+    if args.high == None:
+        args.high = args.low
+
+    min_lab = parse_lab(args.low)
+    max_lab = parse_lab(args.high)
+
+    if min_lab is None or max_lab is None:
+        print('Please enter valid lab number(s).')
+        return
+
+    if args.list_tests:
+        print_tests(min_lab, max_lab)
+    else:
+        run_tests(min_lab, max_lab, args.jobs)
+
+
+if __name__ == '__main__':
+    main()

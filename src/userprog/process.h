@@ -2,6 +2,15 @@
 #define USERPROG_PROCESS_H
 
 #include "threads/thread.h"
+#include "threads/synch.h"
+
+struct process {
+  pid_t parent_pid;
+  struct semaphore wait_sema;
+  int alive_count;
+  bool is_free;
+  int exit_code;
+};
 
 void process_init (void);
 void process_print_list (void);

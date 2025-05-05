@@ -5,3 +5,5 @@ a.out
 \#*#
 
 TAGS
+.vscode
+compile_commands.json

@@ -4,8 +4,12 @@
 
 int main(void)
 {
-    create("test.txt", 32);
-    int fd = open("test.txt");
+    pid_t p = exec("sumargv");
+    int i = wait(p);
+    printf("%d\n", i);
 
+    i = wait(p);
+
+    printf("%d\n", i);
     return 0;
 }
