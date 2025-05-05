@@ -16,11 +16,16 @@ struct data_file {
 
   // Data i filen.
   char *data;
+
+  struct lock file_lock;
 };
+
+void data_reopen(struct data_file *file);
 
 // Håll koll på den fil vi har öppnat. Om ingen fil är öppen är denna variabel NULL.
 // Tänk er att detta är en array av två pekare, dvs. struct data_file *open_files[2];
 struct data_file **open_files;
+struct lock global_lock;
 
 // Initiera de datastrukturer vi behöver. Anropas en gång i början.
 void data_init(void) NO_STEP {
@@ -31,12 +36,15 @@ void data_init(void) NO_STEP {
 // redan råkar vara öppnad ger funktionen tillbaka en pekare till instansen som
 // redan var öppen. Annars laddas filen in i RAM.
 struct data_file *data_open(int file) {
+  lock_acquire(&global_lock);
   struct data_file *result = open_files[file];
+
   if (result == NULL) {
     // Skapa en ny data_file.
     result = malloc(sizeof(struct data_file));
     result->open_count = 1;
     result->id = file;
+    lock_init(&result->file_lock);
 
     // Simulera att vi läser in data...
     timer_msleep(100);
@@ -52,25 +60,42 @@ struct data_file *data_open(int file) {
     data_reopen(result);
   }
 
+  lock_release(&global_lock);
+
   return result;
 }
 
 // Öppna en datafil som redan är öppen, så att den kan ges vidare till en annan
 // del av systemet som kör close senare.
 void data_reopen(struct data_file *file) {
+  // file lock
+  lock_acquire(&file->file_lock);
   file->open_count++;
+  lock_release(&file->file_lock);
 }
 
 // Stäng en datafil. Om ingen annan har filen öppen ska filen avallokeras för
 // att spara minne.
 void data_close(struct data_file *file) {
+  lock_acquire(&global_lock);
+  lock_acquire(&file->file_lock);
   int open_count = --file->open_count;
+
   if (open_count <= 0) {
     // Ingen har filen öppen längre. Då kan vi ta bort den!
+    // global lock
     open_files[file->id] = NULL;
+
+    lock_release(&file->file_lock);
+
+    lock_destroy(&file->file_lock);
     free(file->data);
     free(file);
+  } else {
+    lock_release(&file->file_lock);
   }
+
+  lock_release(&global_lock);
 }
 
 
@@ -99,6 +124,8 @@ int main(void) {
   sema_init(&data_sema, 0);
   data_init();
 
+  lock_init(&global_lock);
+
   int zero = 0;
   int one = 1;
   thread_new(&thread_main, &zero);
@@ -109,6 +136,8 @@ int main(void) {
   // Wait for other threads to be done.
   for (int i = 0; i < 3; i++)
     sema_down(&data_sema);
+
+  lock_destroy(&global_lock);
 
   return 0;
 }
