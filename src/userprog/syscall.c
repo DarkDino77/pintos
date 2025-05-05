@@ -15,6 +15,42 @@
 #include "devices/input.h"
 #include "devices/timer.h"
 
+/*
+  - flist 
+    - en global för listan
+  - plist
+    - global för listan
+    - per process
+  - filesys?
+    - när man öppnar fil, så den ej tas bort under tiden
+  - inode
+    - listan måste synkas? eller bara enskilda inodes?
+  - directory?
+    - lås i inoden i directory-structen,
+      lås den när man gör operationer på hela directoryt
+    - dir_add så flera ej lägger till samma filnamn samtidigt
+  - file-structen
+    - Räcker ej med bara inode
+  - free_map?
+    - globalt lås för hela free_map
+
+  1. 
+    - Räcker dir_add?
+      Skrivning till sektorer är synkade så de kan 
+      ej skriva över varandra.
+      inode skapas och delas ej mellan processer kan bara
+      delas i inode_open.
+      Behöver bara låsa när man väl lägger till i dir.
+    - free_map?
+    - inode_create behöver inte synkroniseras eftersom den
+      skapar en ny inode-struct som inte ännu kan vara delad 
+      mellan trådar
+    - För att låsa en dir kan man låsa den directoryns inode
+    - free_map allocate och release måste synkas eftersom de
+      sätter flera bits
+      
+*/
+
 static void syscall_handler (struct intr_frame *);
 
 void
