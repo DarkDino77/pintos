@@ -206,11 +206,15 @@ inode_close (struct inode *inode)
                             bytes_to_sectors (inode->data.length));
         }
 
-      free (inode);
-    }
+      lock_release(&inode_list_lock);
+      lock_release(&inode->inode_lock);
 
-  lock_release(&inode->inode_lock);
-  lock_release(&inode_list_lock);
+      free (inode);
+    } else {
+    // TODO: can this be handled in a better way?
+      lock_release(&inode_list_lock);
+      lock_release(&inode->inode_lock);
+  }
 }
 
 /* Marks INODE to be deleted when it is closed by the last caller who

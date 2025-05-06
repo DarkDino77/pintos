@@ -1,1 +1,312 @@
-hello 
+Copying ../examples/sumargv into /tmp/Qg2WCwWFLb.dsk...
+Writing command line to /tmp/Cd99jHTKCw.dsk...
+qemu-system-i386 -drive file=/tmp/Cd99jHTKCw.dsk,index=0,format=raw -drive file=/tmp/tF9oOmsZFx.dsk,index=1,format=raw -drive file=/tmp/Qg2WCwWFLb.dsk,index=2,format=raw -m 4 -net none -monitor null -nographic -device isa-debug-exit,iobase=0xf4,iosize=0x04
+SeaBIOS (version 1.15.0-1)
+Booting from Hard Disk..Kernel command line: -f -q put sumargv run 'sumargv 1 2'
+Pintos booting with 3,968 kB RAM...
+355 pages available in kernel pool.
+355 pages available in user pool.
+# main#1: thread_create("idle", ...) RETURNS 2
+Calibrating timer... 587,776,000 loops/s.
+hd0: unexpected interrupt
+hd0:0: detected 169 sector (84 kB) disk, model "QEMU HARDDISK", serial "QM00001"
+hd0:1: detected 4,032 sector (1 MB) disk, model "QEMU HARDDISK", serial "QM00002"
+hd1: unexpected interrupt
+hd1:0: detected 93 sector (46 kB) disk, model "QEMU HARDDISK", serial "QM00003"
+Formatting file system...Kernel PANIC at ../../threads/synch.c:232 in lock_release(): assertion `lock_held_by_current_thread (lock)' failed.
+backtrace  0xc01075cf 0xc0102aeb 0xc010c251 0xc010b999 0xc010b85b 0xc010b4b6 0xc010b534 0xc0100860.
+The `backtrace' program can make call stacks useful.
+Read "Backtraces" in the "Debugging Tools" chapter
+of the Pintos documentation for more information.
+Simply copy-paste the backtrace command line above.
+# Preparing to power off...
+Page fault at 0xcccccccc: not present error reading page in kernel context.
+Interrupt 0x0e (#PF Page-Fault Exception) at eip=0xc010761e
+ cr2=cccccccc error=00000000
+ eax=cccccccc ebx=cccccccc ecx=000003d4 edx=000003d4
+ esi=00000000 edi=c011f230 esp=c0107ce4 ebp=c002fde8
+ cs=0008 ds=0010 es=0010 ss=0000
+Kernel PANIC recursion at ../../userprog/exception.c:100 in kill().
+Page fault at 0xcccccccc: not present error reading page in kernel context.
+Interrupt 0x0e (#PF Page-Fault Exception) at eip=0xc010761e
+ cr2=cccccccc error=00000000
+ eax=cccccccc ebx=cccccccc ecx=000003f8 edx=000003f8
+ esi=00000000 edi=c011f230 esp=c0107ce4 ebp=c002fbc8
+ cs=0008 ds=0010 es=0010 ss=0000
+Page fault at 0xcccccccc: not present error reading page in kernel context.
+Interrupt 0x0e (#PF Page-Fault Exception) at eip=0xc010761e
+ cr2=cccccccc error=00000000
+ eax=cccccccc ebx=cccccccc ecx=000003d4 edx=000003d4
+ esi=00000000 edi=c011f230 esp=c0107ce4 ebp=c002f9a8
+ cs=0008 ds=0010 es=0010 ss=0001
+Page fault at 0xcccccccc: not present error reading page in kernel context.
+Interrupt 0x0e (#PF Page-Fault Exception) at eip=0xc010761e
+ cr2=cccccccc error=00000000
+ eax=cccccccc ebx=cccccccc ecx=000003d4 edx=000003d4
+ esi=00000000 edi=c011f230 esp=c0107ce4 ebp=c002f788
+ cs=0008 ds=0010 es=0010 ss=0001
+Page fault at 0xcccccccc: not present error reading page in kernel context.
+Interrupt 0x0e (#PF Page-Fault Exception) at eip=0xc010761e
+ cr2=cccccccc error=00000000
+ eax=cccccccc ebx=cccccccc ecx=000003d4 edx=000003d4
+ esi=00000000 edi=c011f230 esp=c0107ce4 ebp=c002f568
+ cs=0008 ds=0010 es=0010 ss=0001
+Page faulc[?7l[2J[0mSeaBIOS (version 1.15.0-1)
+Booting from Hard Disk..Kernel command line: -f -q put sumargv run 'sumargv 1 2'
+Pintos booting with 3,968 kB RAM...
+355 pages available in kernel pool.
+355 pages available in user pool.
+# main#1: thread_create("idle", ...) RETURNS 2
+Calibrating timer... 588,800,000 loops/s.
+hd0: unexpected interrupt
+hd0:0: detected 169 sector (84 kB) disk, model "QEMU HARDDISK", serial "QM00001"
+hd0:1: detected 4,032 sector (1 MB) disk, model "QEMU HARDDISK", serial "QM00002"
+hd1: unexpected interrupt
+hd1:0: detected 93 sector (46 kB) disk, model "QEMU HARDDISK", serial "QM00003"
+Formatting file system...Kernel PANIC at ../../threads/synch.c:232 in lock_release(): assertion `lock_held_by_current_thread (lock)' failed.
+backtrace  0xc01075cf 0xc0102aeb 0xc010c251 0xc010b999 0xc010b85b 0xc010b4b6 0xc010b534 0xc0100860.
+The `backtrace' program can make call stacks useful.
+Read "Backtraces" in the "Debugging Tools" chapter
+of the Pintos documentation for more information.
+Simply copy-paste the backtrace command line above.
+# Preparing to power off...
+Page fault at 0xcccccccc: not present error reading page in kernel context.
+Interrupt 0x0e (#PF Page-Fault Exception) at eip=0xc010761e
+ cr2=cccccccc error=00000000
+ eax=cccccccc ebx=cccccccc ecx=000003d4 edx=000003d4
+ esi=00000000 edi=c011f230 esp=c0107ce4 ebp=c002fde8
+ cs=0008 ds=0010 es=0010 ss=0000
+Kernel PANIC recursion at ../../userprog/exception.c:100 in kill().
+Page fault at 0xcccccccc: not present error reading page in kernel context.
+Interrupt 0x0e (#PF Page-Fault Exception) at eip=0xc010761e
+ cr2=cccccccc error=00000000
+ eax=cccccccc ebx=cccccccc ecx=000003f8 edx=000003f8
+ esi=00000000 edi=c011f230 esp=c0107ce4 ebp=c002fbc8
+ cs=0008 ds=0010 es=0010 ss=0000
+Page fault at 0xcccccccc: not present error reading page in kernel context.
+Interrupt 0x0e (#PF Page-Fault Exception) at eip=0xc010761e
+ cr2=cccccccc error=00000000
+ eax=cccccccc ebx=cccccccc ecx=000003d4 edx=000003d4
+ esi=00000000 edi=c011f230 esp=c0107ce4 ebp=c002f9a8
+ cs=0008 ds=0010 es=0010 ss=0001
+Page fault at 0xcccccccc: not present error reading page in kernel context.
+Interrupt 0x0e (#PF Page-Fault Exception) at eip=0xc010761e
+ cr2=cccccccc error=00000000
+ eax=cccccccc ebx=cccccccc ecx=000003d4 edx=000003d4
+ esi=00000000 edi=c011f230 esp=c0107ce4 ebp=c002f788
+ cs=0008 ds=0010 es=0010 ss=0001
+Page fault at 0xcccccccc: not present error reading page in kernel context.
+Interrupt 0x0e (#PF Page-Fault Exception) at eip=0xc010761e
+ cr2=cccccccc error=00000000
+ eax=cccccccc ebx=cccccccc ecx=000003d4 edx=000003d4
+ esi=00000000 edi=c011f230 esp=c0107ce4 ebp=c002f568
+ cs=0008 ds=0010 es=0010 ss=0001
+Page fault at 0xcccccccc: notc[?7l[2J[0mSeaBIOS (version 1.15.0-1)
+Booting from Hard Disk..Kernel command line: -f -q put sumargv run 'sumargv 1 2'
+Pintos booting with 3,968 kB RAM...
+355 pages available in kernel pool.
+355 pages available in user pool.
+# main#1: thread_create("idle", ...) RETURNS 2
+Calibrating timer... 556,032,000 loops/s.
+hd0: unexpected interrupt
+hd0:0: detected 169 sector (84 kB) disk, model "QEMU HARDDISK", serial "QM00001"
+hd0:1: detected 4,032 sector (1 MB) disk, model "QEMU HARDDISK", serial "QM00002"
+hd1: unexpected interrupt
+hd1:0: detected 93 sector (46 kB) disk, model "QEMU HARDDISK", serial "QM00003"
+Formatting file system...Kernel PANIC at ../../threads/synch.c:232 in lock_release(): assertion `lock_held_by_current_thread (lock)' failed.
+backtrace  0xc01075cf 0xc0102aeb 0xc010c251 0xc010b999 0xc010b85b 0xc010b4b6 0xc010b534 0xc0100860.
+The `backtrace' program can make call stacks useful.
+Read "Backtraces" in the "Debugging Tools" chapter
+of the Pintos documentation for more information.
+Simply copy-paste the backtrace command line above.
+# Preparing to power off...
+Page fault at 0xcccccccc: not present error reading page in kernel context.
+Interrupt 0x0e (#PF Page-Fault Exception) at eip=0xc010761e
+ cr2=cccccccc error=00000000
+ eax=cccccccc ebx=cccccccc ecx=000003d4 edx=000003d4
+ esi=00000000 edi=c011f230 esp=c0107ce4 ebp=c002fde8
+ cs=0008 ds=0010 es=0010 ss=0000
+Kernel PANIC recursion at ../../userprog/exception.c:100 in kill().
+Page fault at 0xcccccccc: not present error reading page in kernel context.
+Interrupt 0x0e (#PF Page-Fault Exception) at eip=0xc010761e
+ cr2=cccccccc error=00000000
+ eax=cccccccc ebx=cccccccc ecx=000003f8 edx=000003f8
+ esi=00000000 edi=c011f230 esp=c0107ce4 ebp=c002fbc8
+ cs=0008 ds=0010 es=0010 ss=0000
+Page fault at 0xcccccccc: not present error reading page in kernel context.
+Interrupt 0x0e (#PF Page-Fault Exception) at eip=0xc010761e
+ cr2=cccccccc error=00000000
+ eax=cccccccc ebx=cccccccc ecx=000003d4 edx=000003d4
+ esi=00000000 edi=c011f230 esp=c0107ce4 ebp=c002f9a8
+ cs=0008 ds=0010 es=0010 ss=0001
+Page fault at 0xcccccccc: not present error reading page in kernel context.
+Interrupt 0x0e (#PF Page-Fault Exception) at eip=0xc010761e
+ cr2=cccccccc error=00000000
+ eax=cccccccc ebx=cccccccc ecx=000003d4 edx=000003d4
+ esi=00000000 edi=c011f230 esp=c0107ce4 ebp=c002f788
+ cs=0008 ds=0010 es=0010 ss=0001
+Page fault at 0xcccccccc: not present error reading page in kernel context.
+Interrupt 0x0e (#PF Page-Fault Exception) at eip=0xc010761e
+ cr2=cccccccc error=00000000
+ eax=cccccccc ebx=cccccccc ecx=000003d4 edx=000003d4
+ esi=00000000 edi=c011f230 esp=c0107ce4 ebp=c002f568
+ cs=0008 ds=0010 es=0010 ss=0001
+Page fault at 0xcccccccc: not present error reading pac[?7l[2J[0mSeaBIOS (version 1.15.0-1)
+Booting from Hard Disk..Kernel command line: -f -q put sumargv run 'sumargv 1 2'
+Pintos booting with 3,968 kB RAM...
+355 pages available in kernel pool.
+355 pages available in user pool.
+# main#1: thread_create("idle", ...) RETURNS 2
+Calibrating timer... 654,336,000 loops/s.
+hd0: unexpected interrupt
+hd0:0: detected 169 sector (84 kB) disk, model "QEMU HARDDISK", serial "QM00001"
+hd0:1: detected 4,032 sector (1 MB) disk, model "QEMU HARDDISK", serial "QM00002"
+hd1: unexpected interrupt
+hd1:0: detected 93 sector (46 kB) disk, model "QEMU HARDDISK", serial "QM00003"
+Formatting file system...Kernel PANIC at ../../threads/synch.c:232 in lock_release(): assertion `lock_held_by_current_thread (lock)' failed.
+backtrace  0xc01075cf 0xc0102aeb 0xc010c251 0xc010b999 0xc010b85b 0xc010b4b6 0xc010b534 0xc0100860.
+The `backtrace' program can make call stacks useful.
+Read "Backtraces" in the "Debugging Tools" chapter
+of the Pintos documentation for more information.
+Simply copy-paste the backtrace command line above.
+# Preparing to power off...
+Page fault at 0xcccccccc: not present error reading page in kernel context.
+Interrupt 0x0e (#PF Page-Fault Exception) at eip=0xc010761e
+ cr2=cccccccc error=00000000
+ eax=cccccccc ebx=cccccccc ecx=000003d4 edx=000003d4
+ esi=00000000 edi=c011f230 esp=c0107ce4 ebp=c002fde8
+ cs=0008 ds=0010 es=0010 ss=0000
+Kernel PANIC recursion at ../../userprog/exception.c:100 in kill().
+Page fault at 0xcccccccc: not present error reading page in kernel context.
+Interrupt 0x0e (#PF Page-Fault Exception) at eip=0xc010761e
+ cr2=cccccccc error=00000000
+ eax=cccccccc ebx=cccccccc ecx=000003f8 edx=000003f8
+ esi=00000000 edi=c011f230 esp=c0107ce4 ebp=c002fbc8
+ cs=0008 ds=0010 es=0010 ss=0000
+Page fault at 0xcccccccc: not present error reading page in kernel context.
+Interrupt 0x0e (#PF Page-Fault Exception) at eip=0xc010761e
+ cr2=cccccccc error=00000000
+ eax=cccccccc ebx=cccccccc ecx=000003d4 edx=000003d4
+ esi=00000000 edi=c011f230 esp=c0107ce4 ebp=c002f9a8
+ cs=0008 ds=0010 es=0010 ss=0001
+Page fault at 0xcccccccc: not present error reading page in kernel context.
+Interrupt 0x0e (#PF Page-Fault Exception) at eip=0xc010761e
+ cr2=cccccccc error=00000000
+ eax=cccccccc ebx=cccccccc ecx=000003d4 edx=000003d4
+ esi=00000000 edi=c011f230 esp=c0107ce4 ebp=c002f788
+ cs=0008 ds=0010 es=0010 ss=0001
+Page fault at 0xcccccccc: not present error reading page in kernel context.
+Interrupt 0x0e (#PF Page-Fault Exception) at eip=0xc010761e
+ cr2=cccccccc error=00000000
+ eax=cccccccc ebx=cccccccc ecx=000003d4 edx=000003d4
+ esi=00000000 edi=c011f230 esp=c0107ce4 ebp=c002f568
+ cs=0008 ds=0010 es=0010 ss=0001
+Page fault at 0xccccccc[?7l[2J[0mSeaBIOS (version 1.15.0-1)
+Booting from Hard Disk..Kernel command line: -f -q put sumargv run 'sumargv 1 2'
+Pintos booting with 3,968 kB RAM...
+355 pages available in kernel pool.
+355 pages available in user pool.
+# main#1: thread_create("idle", ...) RETURNS 2
+Calibrating timer... 523,776,000 loops/s.
+hd0: unexpected interrupt
+hd0:0: detected 169 sector (84 kB) disk, model "QEMU HARDDISK", serial "QM00001"
+hd0:1: detected 4,032 sector (1 MB) disk, model "QEMU HARDDISK", serial "QM00002"
+hd1: unexpected interrupt
+hd1:0: detected 93 sector (46 kB) disk, model "QEMU HARDDISK", serial "QM00003"
+Formatting file system...Kernel PANIC at ../../threads/synch.c:232 in lock_release(): assertion `lock_held_by_current_thread (lock)' failed.
+backtrace  0xc01075cf 0xc0102aeb 0xc010c251 0xc010b999 0xc010b85b 0xc010b4b6 0xc010b534 0xc0100860.
+The `backtrace' program can make call stacks useful.
+Read "Backtraces" in the "Debugging Tools" chapter
+of the Pintos documentation for more information.
+Simply copy-paste the backtrace command line above.
+# Preparing to power off...
+Page fault at 0xcccccccc: not present error reading page in kernel context.
+Interrupt 0x0e (#PF Page-Fault Exception) at eip=0xc010761e
+ cr2=cccccccc error=00000000
+ eax=cccccccc ebx=cccccccc ecx=000003d4 edx=000003d4
+ esi=00000000 edi=c011f230 esp=c0107ce4 ebp=c002fde8
+ cs=0008 ds=0010 es=0010 ss=0000
+Kernel PANIC recursion at ../../userprog/exception.c:100 in kill().
+Page fault at 0xcccccccc: not present error reading page in kernel context.
+Interrupt 0x0e (#PF Page-Fault Exception) at eip=0xc010761e
+ cr2=cccccccc error=00000000
+ eax=cccccccc ebx=cccccccc ecx=000003f8 edx=000003f8
+ esi=00000000 edi=c011f230 esp=c0107ce4 ebp=c002fbc8
+ cs=0008 ds=0010 es=0010 ss=0000
+Page fault at 0xcccccccc: not present error reading page in kernel context.
+Interrupt 0x0e (#PF Page-Fault Exception) at eip=0xc010761e
+ cr2=cccccccc error=00000000
+ eax=cccccccc ebx=cccccccc ecx=000003d4 edx=000003d4
+ esi=00000000 edi=c011f230 esp=c0107ce4 ebp=c002f9a8
+ cs=0008 ds=0010 es=0010 ss=0001
+Page fault at 0xcccccccc: not present error reading page in kernel context.
+Interrupt 0x0e (#PF Page-Fault Exception) at eip=0xc010761e
+ cr2=cccccccc error=00000000
+ eax=cccccccc ebx=cccccccc ecx=000003d4 edx=000003d4
+ esi=00000000 edi=c011f230 esp=c0107ce4 ebp=c002f788
+ cs=0008 ds=0010 es=0010 ss=0001
+Page fault at 0xcccccccc: not present error reading page in kernel context.
+Interrupt 0x0e (#PF Page-Fault Exception) at eip=0xc010761e
+ cr2=cccccccc error=00000000
+ eax=cccccccc ebx=cccccccc ecx=000003d4 edx=000003d4
+ esi=00000000 edi=c011f230 esp=c0107ce4 ebp=c002f568
+ cs=0008 ds=0010 es=0010 ss=0001
+Page fault at 0xcccccccc: not present error reading page in kernel context.
+c[?7l[2J[0mSeaBIOS (version 1.15.0-1)
+Booting from Hard Disk..Kernel command line: -f -q put sumargv run 'sumargv 1 2'
+Pintos booting with 3,968 kB RAM...
+355 pages available in kernel pool.
+355 pages available in user pool.
+# main#1: thread_create("idle", ...) RETURNS 2
+Calibrating timer... 588,800,000 loops/s.
+hd0: unexpected interrupt
+hd0:0: detected 169 sector (84 kB) disk, model "QEMU HARDDISK", serial "QM00001"
+hd0:1: detected 4,032 sector (1 MB) disk, model "QEMU HARDDISK", serial "QM00002"
+hd1: unexpected interrupt
+hd1:0: detected 93 sector (46 kB) disk, model "QEMU HARDDISK", serial "QM00003"
+Formatting file system...Kernel PANIC at ../../threads/synch.c:232 in lock_release(): assertion `lock_held_by_current_thread (lock)' failed.
+backtrace  0xc01075cf 0xc0102aeb 0xc010c251 0xc010b999 0xc010b85b 0xc010b4b6 0xc010b534 0xc0100860.
+The `backtrace' program can make call stacks useful.
+Read "Backtraces" in the "Debugging Tools" chapter
+of the Pintos documentation for more information.
+Simply copy-paste the backtrace command line above.
+# Preparing to power off...
+Page fault at 0xcccccccc: not present error reading page in kernel context.
+Interrupt 0x0e (#PF Page-Fault Exception) at eip=0xc010761e
+ cr2=cccccccc error=00000000
+ eax=cccccccc ebx=cccccccc ecx=000003d4 edx=000003d4
+ esi=00000000 edi=c011f230 esp=c0107ce4 ebp=c002fde8
+ cs=0008 ds=0010 es=0010 ss=0000
+Kernel PANIC recursion at ../../userprog/exception.c:100 in kill().
+Page fault at 0xcccccccc: not present error reading page in kernel context.
+Interrupt 0x0e (#PF Page-Fault Exception) at eip=0xc010761e
+ cr2=cccccccc error=00000000
+ eax=cccccccc ebx=cccccccc ecx=000003f8 edx=000003f8
+ esi=00000000 edi=c011f230 esp=c0107ce4 ebp=c002fbc8
+ cs=0008 ds=0010 es=0010 ss=0000
+Page fault at 0xcccccccc: not present error reading page in kernel context.
+Interrupt 0x0e (#PF Page-Fault Exception) at eip=0xc010761e
+ cr2=cccccccc error=00000000
+ eax=cccccccc ebx=cccccccc ecx=000003d4 edx=000003d4
+ esi=00000000 edi=c011f230 esp=c0107ce4 ebp=c002f9a8
+ cs=0008 ds=0010 es=0010 ss=0001
+Page fault at 0xcccccccc: not present error reading page in kernel context.
+Interrupt 0x0e (#PF Page-Fault Exception) at eip=0xc010761e
+ cr2=cccccccc error=00000000
+ eax=cccccccc ebx=cccccccc ecx=000003d4 edx=000003d4
+ esi=00000000 edi=c011f230 esp=c0107ce4 ebp=c002f788
+ cs=0008 ds=0010 es=0010 ss=0001
+Page fault at 0xcccccccc: not present error reading page in kernel context.
+Interrupt 0x0e (#PF Page-Fault Exception) at eip=0xc010761e
+ cr2=cccccccc error=00000000
+ eax=cccccccc ebx=cccccccc ecx=000003d4 edx=000003d4
+ esi=00000000 edi=c011f230 esp=c0107ce4 ebp=c002f568
+ cs=0008 ds=0010 es=0010 ss=0001
+Page fault at 0xcccccccc: not c[?7l[2J[0mSeaBIOS (version 1.15.0-1)
+Booting from Hard Disk..Kernel command line: -f -q put sumargv run 'sumargv 1 2'
+Pintos booting with 3,968 kB RAM...
+355 pages available in kernel pool.
+355 pages available in user pool.
+# main#1: thread_create("idle", ...) RETURNS 2
+Calibrating timer... 654,336,000 loops/s.
+hd0: unexpected interrupt
