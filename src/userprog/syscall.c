@@ -16,7 +16,10 @@
 #include "devices/timer.h"
 
 /*
-  - flist 
+  Lås alltid globala låset först sedan lokala låset för o undvika
+
+
+  - flist
     - en global för listan
   - plist
     - global för listan
@@ -25,6 +28,8 @@
     - när man öppnar fil, så den ej tas bort under tiden
   - inode
     - listan måste synkas? eller bara enskilda inodes?
+    - inode_read_at och inode_write_at måste synkas.
+      Låset rekommenderas läggas i inode-structen
   - directory?
     - lås i inoden i directory-structen,
       lås den när man gör operationer på hela directoryt
@@ -34,21 +39,57 @@
   - free_map?
     - globalt lås för hela free_map
 
-  1. 
+  1.
     - Räcker dir_add?
-      Skrivning till sektorer är synkade så de kan 
+      Skrivning till sektorer är synkade så de kan
       ej skriva över varandra.
       inode skapas och delas ej mellan processer kan bara
       delas i inode_open.
       Behöver bara låsa när man väl lägger till i dir.
     - free_map?
     - inode_create behöver inte synkroniseras eftersom den
-      skapar en ny inode-struct som inte ännu kan vara delad 
+      skapar en ny inode-struct som inte ännu kan vara delad
       mellan trådar
     - För att låsa en dir kan man låsa den directoryns inode
     - free_map allocate och release måste synkas eftersom de
       sätter flera bits
-      
+    - dir_open o dir_close behöver inte synkas så länge inode_* som anropas
+      i dem är synkade
+    - dir_add måste låsas, dvs lås directoryts inode.
+      Samma för dir_remove
+
+    Sammanfattning:
+    - dir_add
+      - lås hela directoryt mha låset i directoryts inode
+      - Lås INNAN lookup, så kontrollen att namnet ej är upptaget
+        görs EFTER att låset fåtts
+    - bitmap_set_multiple -- lås loopen mha globalt lås
+    - inode_close:
+      - lås inodens lås under hela funktionen
+      - Lås listan när man tar bort från den
+        - Lås även prev och next i länkade listan
+        - Gör funktion för o ta bort från inode-listan?
+
+
+  2.
+  - Lås dir_remove mha samma lås som dir_add använder,
+    då kan de inte köra samtidigt
+  - dir_add är redan låst
+  - Se till att när man väl fått låset i dir_add/dir_remove så kontrollerar
+    man att filen inte redan finns
+  - inode_open
+    - Lås listan
+    - Bara inode_reopen behöver låsa inodens lås i sig? Eftersom inode->sector ej modifieras?
+    - Om noden inte är öppen redan så allokeras en ny och den allokeringen kan inte delas
+    - Lås även listan i branchen som allokerar ny inode
+  - inode_reopen
+    - Lokalt lås
+  - inode_write_at
+    - Lokalt lås
+  - inode_remove
+    - Lokalt lås
+
+
 */
 
 static void syscall_handler (struct intr_frame *);

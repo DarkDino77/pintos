@@ -38,6 +38,7 @@ struct inode
     int open_cnt;                       /* Number of openers. */
     bool removed;                       /* True if deleted, false otherwise. */
     struct inode_disk data;             /* Inode content. */
+    struct lock inode_lock;             /* Locked when modifying the inode. */
   };
 
 
@@ -59,11 +60,14 @@ byte_to_sector (const struct inode *inode, off_t pos)
    returns the same `struct inode'. */
 static struct list open_inodes;
 
+static struct lock inode_list_lock;
+
 /* Initializes the inode module. */
 void
 inode_init (void)
 {
   list_init (&open_inodes);
+  lock_init(&inode_list_lock);
 }
 
 /* Initializes an inode with LENGTH bytes of data and
@@ -116,6 +120,7 @@ inode_open (disk_sector_t sector)
   struct list_elem *e;
   struct inode *inode;
 
+  lock_acquire(&inode_list_lock);
 
   /* Check whether this inode is already open. */
   for (e = list_begin (&open_inodes); e != list_end (&open_inodes);
@@ -125,7 +130,7 @@ inode_open (disk_sector_t sector)
       if (inode->sector == sector)
         {
           inode_reopen (inode);
-          return inode;
+          goto done;
         }
     }
 
@@ -133,7 +138,7 @@ inode_open (disk_sector_t sector)
   inode = malloc (sizeof *inode);
   if (inode == NULL)
   {
-    return NULL;
+    goto done;
   }
 
   list_push_front (&open_inodes, &inode->elem);
@@ -142,8 +147,12 @@ inode_open (disk_sector_t sector)
   inode->sector = sector;
   inode->open_cnt = 1;
   inode->removed = false;
+  lock_init(&inode->inode_lock);
 
   disk_read (filesys_disk, inode->sector, &inode->data);
+
+ done:
+  lock_release(&inode_list_lock);
 
   return inode;
 }
@@ -154,8 +163,11 @@ inode_reopen (struct inode *inode)
 {
   if (inode != NULL)
   {
+    lock_acquire(&inode->inode_lock);
     inode->open_cnt++;
+    lock_release(&inode->inode_lock);
   }
+
   return inode;
 }
 
@@ -176,6 +188,8 @@ inode_close (struct inode *inode)
   if (inode == NULL)
     return;
 
+  lock_acquire(&inode_list_lock);
+  lock_acquire(&inode->inode_lock);
 
   /* Release resources if this was the last opener. */
   if (--inode->open_cnt == 0)
@@ -193,8 +207,10 @@ inode_close (struct inode *inode)
         }
 
       free (inode);
-      return;
     }
+
+  lock_release(&inode->inode_lock);
+  lock_release(&inode_list_lock);
 }
 
 /* Marks INODE to be deleted when it is closed by the last caller who
@@ -203,7 +219,10 @@ void
 inode_remove (struct inode *inode)
 {
   ASSERT (inode != NULL);
+  // TODO: is the lock needed?
+  lock_acquire(&inode->inode_lock);
   inode->removed = true;
+  lock_release(&inode->inode_lock);
 }
 
 /* Reads SIZE bytes from INODE into BUFFER, starting at position OFFSET.
@@ -215,6 +234,8 @@ inode_read_at (struct inode *inode, void *buffer_, off_t size, off_t offset)
   uint8_t *buffer = buffer_;
   off_t bytes_read = 0;
   uint8_t *bounce = NULL;
+
+  lock_acquire(&inode->inode_lock);
 
   while (size > 0)
     {
@@ -256,6 +277,9 @@ inode_read_at (struct inode *inode, void *buffer_, off_t size, off_t offset)
       offset += chunk_size;
       bytes_read += chunk_size;
     }
+
+  lock_release(&inode->inode_lock);
+
   free (bounce);
 
   return bytes_read;
@@ -274,6 +298,7 @@ inode_write_at (struct inode *inode, const void *buffer_, off_t size,
   off_t bytes_written = 0;
   uint8_t *bounce = NULL;
 
+  lock_acquire(&inode->inode_lock);
 
   while (size > 0)
     {
@@ -322,6 +347,9 @@ inode_write_at (struct inode *inode, const void *buffer_, off_t size,
       offset += chunk_size;
       bytes_written += chunk_size;
     }
+
+  lock_release(&inode->inode_lock);
+
   free (bounce);
 
   return bytes_written;
@@ -331,6 +359,6 @@ inode_write_at (struct inode *inode, const void *buffer_, off_t size,
 off_t
 inode_length (const struct inode *inode)
 {
+  // TODO: does this need to be locked?
   return inode->data.length;
 }
-
