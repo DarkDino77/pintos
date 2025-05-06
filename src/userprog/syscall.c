@@ -89,10 +89,27 @@
   - inode_remove
     - Lokalt lås
 
+
     flist:
-    -
+    - flist globalt lås
+    - flist_insert
+    - flist_find
+    - flist_remove
+    - flist_for_each
+       - lås hela loopen
+    - flist_remove_if
+       - lås hela loopen
+    - fd_is_valid? eller är den redan låst?
 
+    file:
+    - lås på varje file-struct, för o synka pos
 
+    plist:
+    - pid_is_valid? eller är den redan låst?
+    - plist_insert
+    - plist_find
+    - plist_remove
+    - plist_for_each
 */
 
 static void syscall_handler (struct intr_frame *);

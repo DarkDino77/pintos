@@ -37,8 +37,7 @@ void flist_init(struct flist *fl)
 
 int flist_insert(struct flist* fl, struct file* v)
 {
-    if (fl->free_fd_count > 0){
-
+    if (fl->free_fd_count > 0) {
         const int fd = fl->free_fds[FLIST_CAPACITY - fl->free_fd_count];
         const int index = fd_to_index(fd);
 
@@ -47,7 +46,7 @@ int flist_insert(struct flist* fl, struct file* v)
 
         return fd;
     }
-    
+
     return -1;
 }
 
