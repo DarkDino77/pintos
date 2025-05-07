@@ -45,6 +45,7 @@ class Lab:
     def __str__(self):
         return f"{self.number}{self.part}"
 
+
 TESTS = [
     ('tests/userprog/halt',              Lab(2, 'a')),
     ('tests/userprog/exit',              Lab(2, 'a')),
@@ -140,16 +141,11 @@ BOLD   = '\x1b[1m'
 NORMAL = '\x1b[22m'
 
 
-def run_tests(min_lab, max_lab, jobs):
+def run_tests(tests, jobs):
     successes = 0
 
     with futures.ThreadPoolExecutor(jobs) as tp:
-        futs = []
-
-        for test in TESTS:
-            if should_run_test(test[1], min_lab, max_lab):
-                fut = tp.submit(run_single_test, test)
-                futs.append(fut)
+        futs = [tp.submit(run_single_test, t) for t in tests]
 
         for fut in futs:
             result = fut.result()
@@ -162,12 +158,30 @@ def run_tests(min_lab, max_lab, jobs):
     print(f"\n{CYAN}Passed {successes}/{len(futs)} tests.{RESET}")
 
 
-def print_tests(min_lab, max_lab):
-    for t in TESTS:
-        lab = t[1]
+def run_tests_in_range(min_lab, max_lab, jobs):
+    tests_in_range = [t for t in TESTS if should_run_test(t[1], min_lab, max_lab)]
 
-        if should_run_test(lab, min_lab, max_lab):
-            print(f"{BOLD}{lab.number}{lab.part}.{NORMAL} {t[0]}")
+    run_tests(tests_in_range, jobs)
+
+
+def run_specified_tests(tests):
+    tests_to_run = []
+
+    for t in tests:
+        index = None
+
+        if t.isdecimal():
+            to_int = int(t)
+
+            if to_int < 0 or to_int >= TESTS.size:
+                pass
+            else:
+                index = to_int
+
+        if index == None:
+            print("Invalid test")
+
+    pass
 
 
 def run_single_test(test):
@@ -180,6 +194,14 @@ def run_single_test(test):
     success = print_test_output(test, result.stdout)
 
     return success
+
+
+def print_tests(min_lab, max_lab):
+    for t in TESTS:
+        lab = t[1]
+
+        if should_run_test(lab, min_lab, max_lab):
+            print(f"{BOLD}{lab.number}{lab.part}.{NORMAL} {t[0]}")
 
 
 def print_test_output(test, output):
@@ -238,6 +260,7 @@ def main():
     parser.add_argument('high', nargs='?', default=None)
     parser.add_argument('-j', '--jobs', type=int, default=8)
     parser.add_argument('-l', '--list', action='store_true', default=False, dest='list_tests')
+    parser.add_argument('-s', '--run-specific', nargs='+', default=None, dest='run_specific')
 
     args = parser.parse_args()
 
@@ -253,10 +276,11 @@ def main():
 
     if args.list_tests:
         print_tests(min_lab, max_lab)
+    elif args.run_specific != None:
+        run_specified_tests(args.run_specific)
     else:
-        run_tests(min_lab, max_lab, args.jobs)
+        run_tests_in_range(min_lab, max_lab, args.jobs)
 
 
 if __name__ == '__main__':
-    #breakpoint()
     main()
