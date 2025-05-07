@@ -3,6 +3,7 @@
 import argparse
 import subprocess
 import re
+import pdb
 from concurrent import futures
 
 class Lab:
@@ -183,20 +184,24 @@ def run_single_test(test):
 
 def print_test_output(test, output):
     output = output.splitlines()[1:]
+
+    # If first line is output from recompilation, skip it
+    if output[0].startswith('perl'):
+        output = output[1:]
+
     name = test[0]
     lab = test[1]
 
-    if len(output) > 0:
-        if output[0].startswith('pass'):
-            print(f"{GREEN}PASS '{name}' ({lab}).{RESET}")
-            return True
-        elif output[0].startswith('FAIL'):
-            print(f"{RED}FAIL '{name}' ({lab}):{RESET}")
+    if output[0].startswith('pass'):
+        print(f"{GREEN}PASS '{name}' ({lab}).{RESET}")
+        return True
+    elif output[0].startswith('FAIL'):
+        print(f"{RED}FAIL '{name}' ({lab}):{RESET}")
 
-            for line in output[1:]:
-                print(f"{YELLOW}    {line}{RESET}")
+        for line in output[1:]:
+            print(f"{YELLOW}    {line}{RESET}")
 
-            return False
+        return False
 
     return False
 
@@ -253,4 +258,5 @@ def main():
 
 
 if __name__ == '__main__':
+    #breakpoint()
     main()
