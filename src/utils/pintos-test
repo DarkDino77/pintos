@@ -164,7 +164,7 @@ def run_tests_in_range(min_lab, max_lab, jobs):
     run_tests(tests_in_range, jobs)
 
 
-def run_specified_tests(tests):
+def run_specified_tests(tests, jobs):
     tests_to_run = []
 
     for t in tests:
@@ -173,16 +173,18 @@ def run_specified_tests(tests):
         if t.isdecimal():
             to_int = int(t)
 
-            if to_int < 0 or to_int >= TESTS.size:
+            if to_int < 0 or to_int >= len(TESTS):
                 pass
             else:
                 index = to_int
 
         if index == None:
-            print("Invalid test")
+            print(f"{YELLOW}Invalid test specified: '{t}'.{RESET}")
+            return
+        else:
+            tests_to_run.append(TESTS[index])
 
-    pass
-
+    run_tests(tests_to_run, jobs)
 
 def run_single_test(test):
     name = test[0]
@@ -197,11 +199,13 @@ def run_single_test(test):
 
 
 def print_tests(min_lab, max_lab):
+    i = 0
     for t in TESTS:
         lab = t[1]
 
         if should_run_test(lab, min_lab, max_lab):
-            print(f"{BOLD}{lab.number}{lab.part}.{NORMAL} {t[0]}")
+            print(f"{BOLD}[{i}] {lab.number}{lab.part}.{NORMAL} {t[0]}")
+            i += 1
 
 
 def print_test_output(test, output):
@@ -260,7 +264,7 @@ def main():
     parser.add_argument('high', nargs='?', default=None)
     parser.add_argument('-j', '--jobs', type=int, default=8)
     parser.add_argument('-l', '--list', action='store_true', default=False, dest='list_tests')
-    parser.add_argument('-s', '--run-specific', nargs='+', default=None, dest='run_specific')
+    parser.add_argument('-s', '--run-specific', nargs='?', default=None, dest='run_specific')
 
     args = parser.parse_args()
 
@@ -277,7 +281,8 @@ def main():
     if args.list_tests:
         print_tests(min_lab, max_lab)
     elif args.run_specific != None:
-        run_specified_tests(args.run_specific)
+        tests_to_run = args.run_specific.split(',')
+        run_specified_tests(tests_to_run, args.jobs)
     else:
         run_tests_in_range(min_lab, max_lab, args.jobs)
 
