@@ -38,7 +38,12 @@ struct inode
     int open_cnt;                       /* Number of openers. */
     bool removed;                       /* True if deleted, false otherwise. */
     struct inode_disk data;             /* Inode content. */
+
     struct lock inode_lock;             /* Locked when modifying the inode. */
+    struct condition inode_read_write_condition;
+    int inode_writers_waiting;
+    int inode_readers_active;
+    bool inode_writer_active;
   };
 
 
@@ -147,7 +152,11 @@ inode_open (disk_sector_t sector)
   inode->sector = sector;
   inode->open_cnt = 1;
   inode->removed = false;
+  inode->inode_readers_active = 0;
+  inode->inode_writers_waiting = 0;
+  inode->inode_writer_active = false;
   lock_init(&inode->inode_lock);
+  cond_init(&inode->inode_read_write_condition);
 
   disk_read (filesys_disk, inode->sector, &inode->data);
 
@@ -241,6 +250,14 @@ inode_read_at (struct inode *inode, void *buffer_, off_t size, off_t offset)
 
   lock_acquire(&inode->inode_lock);
 
+  while (inode->inode_writers_waiting > 0 || inode->inode_writer_active) {
+    cond_wait(&inode->inode_read_write_condition, &inode->inode_lock);
+  }
+
+  inode->inode_readers_active++;
+
+  lock_release(&inode->inode_lock);
+
   while (size > 0)
     {
       /* Disk sector to read, starting byte offset within sector. */
@@ -282,6 +299,14 @@ inode_read_at (struct inode *inode, void *buffer_, off_t size, off_t offset)
       bytes_read += chunk_size;
     }
 
+  lock_acquire(&inode->inode_lock);
+
+  inode->inode_readers_active--;
+
+  if (inode->inode_readers_active == 0) {
+    cond_broadcast(&inode->inode_read_write_condition, &inode->inode_lock);
+  }
+
   lock_release(&inode->inode_lock);
 
   free (bounce);
@@ -303,6 +328,17 @@ inode_write_at (struct inode *inode, const void *buffer_, off_t size,
   uint8_t *bounce = NULL;
 
   lock_acquire(&inode->inode_lock);
+
+  inode->inode_writers_waiting++;
+
+  while (inode->inode_readers_active > 0 || inode->inode_writer_active) {
+    cond_wait(&inode->inode_read_write_condition, &inode->inode_lock);
+  }
+
+  inode->inode_writers_waiting--;
+  inode->inode_writer_active = true;
+
+  lock_release(&inode->inode_lock);
 
   while (size > 0)
     {
@@ -351,6 +387,12 @@ inode_write_at (struct inode *inode, const void *buffer_, off_t size,
       offset += chunk_size;
       bytes_written += chunk_size;
     }
+
+  lock_acquire(&inode->inode_lock);
+
+  inode->inode_writer_active = false;
+
+  cond_broadcast(&inode->inode_read_write_condition, &inode->inode_lock);
 
   lock_release(&inode->inode_lock);
 

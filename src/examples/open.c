@@ -4,12 +4,9 @@
 
 int main(void)
 {
-    pid_t p = exec("sumargv");
-    int i = wait(p);
-    printf("%d\n", i);
+  int handle = open ("sample.txt");
+  if (handle < 2)
+    printf("open() returned %d", handle);
 
-    i = wait(p);
-
-    printf("%d\n", i);
-    return 0;
+  return 0;
 }
