@@ -110,6 +110,9 @@
     - plist_find
     - plist_remove
     - plist_for_each
+
+    process:
+    - lås
 */
 
 static void syscall_handler (struct intr_frame *);

@@ -68,7 +68,7 @@
 #include <stdbool.h>
 #include <stdio.h>
 
-#define FLIST_CAPACITY 32
+#define FLIST_CAPACITY 16
 
 struct flist {
     struct file* content[FLIST_CAPACITY];

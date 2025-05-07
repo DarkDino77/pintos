@@ -29,6 +29,7 @@
 
  */
 
+#include "threads/synch.h"
 #include "process.h"
 
 #define PLIST_CAPACITY 128
@@ -38,6 +39,7 @@ struct plist {
   struct process content[PLIST_CAPACITY];
   pid_t free_pids[PLIST_CAPACITY];
   size_t free_pid_count;
+  struct lock process_list_lock;
 };
 
 void plist_init(void);

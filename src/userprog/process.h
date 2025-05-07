@@ -10,6 +10,7 @@ struct process {
   int alive_count;
   bool is_free;
   int exit_code;
+  struct lock process_lock;
 };
 
 void process_init (void);
