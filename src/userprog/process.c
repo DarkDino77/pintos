@@ -56,7 +56,9 @@ void process_exit(int status)
    struct process *proc = plist_find(pid);
    ASSERT(proc);
 
+   lock_acquire(&proc->process_lock);
    proc->exit_code = status;
+   lock_release(&proc->process_lock);
 
    thread_exit();
 }
@@ -308,6 +310,8 @@ process_cleanup (void)
 
   /* Only handle exiting if this isn't the kernel process. */
   if (pid != INVALID_PID) {
+    lock_acquire(&proc->process_lock);
+
     status = proc->exit_code;
     proc->alive_count -= 1;
 
@@ -315,6 +319,8 @@ process_cleanup (void)
       /* If this thread's parent is kernel, decrease alive_count again so we remove ourselves. */
       proc->alive_count -= 1;
     }
+
+    lock_release(&proc->process_lock);
 
     if (proc->alive_count == 0) {
       /* Both this process and it's parent are dead, remove the process */
