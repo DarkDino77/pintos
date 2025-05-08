@@ -80,7 +80,7 @@ void inode_read_at(struct inode *inode, int *output)
 
   lock_acquire(&inode->inode_lock);
   
-  while(inode->writers_waiting > 0 && inode->writer_writing){
+  while(inode->writers_waiting > 0 || inode->writer_writing){
     cond_wait(&inode->inode_cond,&inode->inode_lock);
   }
   inode->readers_reading++;
@@ -108,7 +108,7 @@ void inode_write_at(struct inode *inode, int *input)
 
   lock_acquire(&inode->inode_lock);
   inode->writers_waiting++; 
-  while(inode->writer_writing && inode->readers_reading > 0){
+  while(inode->writer_writing || inode->readers_reading > 0){
     cond_wait(&inode->inode_cond, &inode->inode_lock );
   }
   inode->writers_waiting--;
