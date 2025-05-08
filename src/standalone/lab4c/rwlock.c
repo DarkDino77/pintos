@@ -36,6 +36,11 @@ struct inode
   int data;
 
   // Add any other members you need for your readers-writers lock here.
+  struct lock inode_lock;
+  struct condition inode_cond;
+  int readers_reading;
+  int writers_waiting;
+  bool writer_writing; 
 };
 
 // Create an inode. We don't need a sector in this implementation.
@@ -44,7 +49,11 @@ struct inode *inode_open(void) NO_STEP
   struct inode *node = malloc(sizeof(struct inode));
 
   node->data = 0;
-
+  lock_init(&node->inode_lock);
+  cond_init(&node->inode_cond);
+  node->readers_reading = 0;
+  node->writers_waiting = 0;
+  node->writer_writing = false;
   // Any other initialization...
 
   return node;
@@ -55,6 +64,8 @@ void inode_close(struct inode *inode)
 {
   // We don't have an "open count" in this implementation,
   // so we can just free it.
+  lock_destroy(&inode->inode_lock);
+  cond_destroy(&inode->inode_cond);
   free(inode);
 }
 
@@ -66,7 +77,23 @@ void inode_read_at(struct inode *inode, int *output)
   // This is the simplified version of the code that reads data in the
   // implementation in Pintos. This is enough to trigger appropriate messages in
   // the visualization tool. Add your rw-lock before and after.
+
+  lock_acquire(&inode->inode_lock);
+  
+  while(inode->writers_waiting > 0 && inode->writer_writing){
+    cond_wait(&inode->inode_cond,&inode->inode_lock);
+  }
+  inode->readers_reading++;
+  lock_release(&inode->inode_lock);
+
   *output = inode->data;
+
+  lock_acquire(&inode->inode_lock);
+  inode->readers_reading--;
+  if (inode->readers_reading == 0){
+    cond_broadcast(&inode->inode_cond, &inode->inode_lock);
+  } 
+  lock_release(&inode->inode_lock);
 
 }
 
@@ -78,8 +105,22 @@ void inode_write_at(struct inode *inode, int *input)
   // This is the simplified version of the code that writes data in the
   // implementation in Pintos. This is enough to trigger appropriate messages in
   // the visualization tool. Add your rw-lock before and after.
+
+  lock_acquire(&inode->inode_lock);
+  inode->writers_waiting++; 
+  while(inode->writer_writing && inode->readers_reading > 0){
+    cond_wait(&inode->inode_cond, &inode->inode_lock );
+  }
+  inode->writers_waiting--;
+  inode->writer_writing = true;
+  lock_release(&inode->inode_lock);
+
   inode->data = *input;
 
+  lock_acquire(&inode->inode_lock);
+  inode->writer_writing = false;
+  cond_broadcast(&inode->inode_cond, &inode->inode_lock);
+  lock_release(&inode->inode_lock);
 }
 
 
@@ -92,25 +133,30 @@ void inode_write_at(struct inode *inode, int *input)
 void reader_thread(struct inode *inode)
 {
   int data;
-  for (int i = 1; i <= 10; i++)
+  for (int i = 1; i <= 10; i++){
     inode_read_at(inode, &data);
+    printf("read int:  %d\n", inode->data);
+  }
 }
 
 void writer_thread(struct inode *inode)
 {
-  for (int i = 1; i <= 10; i++)
+  for (int i = 1; i <= 10; i++){
     inode_write_at(inode, &i);
+    printf("write int:  %d\n", inode->data);
+  }
 }
 
 int main(void) {
   struct inode *inode = inode_open();
+  printf("Hello\n");
 
   // Spawn threads. Note: "thread_new" works more or less like "thread_create",
   // but you don't need to specify name and priority. "thread_create" does not
   // work in the visualization tool, but "thread_new" does.
 
   thread_new(&writer_thread, inode);
-  // thread_new(&writer_thread, inode);
+  //thread_new(&writer_thread, inode);
   thread_new(&reader_thread, inode);
   thread_new(&reader_thread, inode);
 
