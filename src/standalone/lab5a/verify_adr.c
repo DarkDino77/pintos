@@ -1,4 +1,5 @@
 #include <stdlib.h>
+#include <stdio.h>
 #include "pagedir.h"
 #include "thread.h"
 
@@ -9,8 +10,7 @@
  * to the user mode process performing the system call.
  *
  * In pagedir.h you can find some supporting functions that will help
- * you dermining if a logic address can be translated into a physical
- * addrerss using the process pagetable. A single translation is
+ * you dermining if a logic address can be translated into a physical * addrerss using the process pagetable. A single translation is
  * costly. Work out a way to perform as few translations as
  * possible.
  *
@@ -18,22 +18,57 @@
  *
  *  gcc -Wall -Wextra -std=gnu99 -pedantic -m32 -g pagedir.o verify_adr.c
  */
-#error Read comment above and then remove this line.
+//#error Read comment above and then remove this line.
 
 /* Verify all addresses from and including 'start' up to but excluding
  * (start+length). */
-bool verify_fix_length(void* start, unsigned length)
+static bool verify_fix_length(void* start, unsigned length)
 {
   // ADD YOUR CODE HERE
+  struct thread *thread = thread_current();
+
+  void *curr_addr = pg_round_down(start);
+  size_t diff = (size_t)start - (size_t)curr_addr;
+
+  for (int i = diff + length; i > 0; i -= PGSIZE) {
+    if (!pagedir_get_page(thread->pagedir, curr_addr)) {
+      return false;
+    }
+
+    curr_addr = (char *)curr_addr + PGSIZE;
+  }
+
+  return true;
 }
 
 /* Verify all addresses from and including 'start' up to and including
  * the address first containg a null-character ('\0'). (The way
  * C-strings are stored.)
  */
-bool verify_variable_length(char* start)
+static bool verify_variable_length(char* start)
 {
   // ADD YOUR CODE HERE
+  (void)start;
+
+  struct thread *thread = thread_current();
+
+  if (!pagedir_get_page(thread->pagedir, pg_round_down(start))) {
+    return false;
+  }
+
+  for (char *c = start; ; ++c) {
+    if (pg_round_down(c) == c) {
+      if (!pagedir_get_page(thread->pagedir, c)) {
+        return false;
+      }
+    }
+
+    if (is_end_of_string(c)) {
+      break;
+    }
+  }
+
+  return true;
 }
 
 /* Definition of test cases. */
@@ -77,6 +112,7 @@ int main(int argc, char* argv[])
     end_evaluate_algorithm();
   }
 
+
   /* Test the algorithm with a C-string (start address with
    * terminating null-character).
    */
@@ -87,5 +123,6 @@ int main(int argc, char* argv[])
     evaluate(result);
     end_evaluate_algorithm();
   }
+
   return 0;
 }

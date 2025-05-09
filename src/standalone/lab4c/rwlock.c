@@ -40,7 +40,7 @@ struct inode
   struct condition inode_cond;
   int readers_reading;
   int writers_waiting;
-  bool writer_writing; 
+  bool writer_writing;
 };
 
 // Create an inode. We don't need a sector in this implementation.
@@ -79,7 +79,7 @@ void inode_read_at(struct inode *inode, int *output)
   // the visualization tool. Add your rw-lock before and after.
 
   lock_acquire(&inode->inode_lock);
-  
+
   while(inode->writers_waiting > 0 || inode->writer_writing){
     cond_wait(&inode->inode_cond,&inode->inode_lock);
   }
@@ -92,7 +92,7 @@ void inode_read_at(struct inode *inode, int *output)
   inode->readers_reading--;
   if (inode->readers_reading == 0){
     cond_broadcast(&inode->inode_cond, &inode->inode_lock);
-  } 
+  }
   lock_release(&inode->inode_lock);
 
 }
@@ -107,7 +107,7 @@ void inode_write_at(struct inode *inode, int *input)
   // the visualization tool. Add your rw-lock before and after.
 
   lock_acquire(&inode->inode_lock);
-  inode->writers_waiting++; 
+  inode->writers_waiting++;
   while(inode->writer_writing || inode->readers_reading > 0){
     cond_wait(&inode->inode_cond, &inode->inode_lock );
   }
@@ -133,17 +133,17 @@ void inode_write_at(struct inode *inode, int *input)
 void reader_thread(struct inode *inode)
 {
   int data;
-  for (int i = 1; i <= 10; i++){
+  for (int i = 1; i <= 2; i++){
     inode_read_at(inode, &data);
-    printf("read int:  %d\n", inode->data);
+    //printf("read int:  %d\n", inode->data);
   }
 }
 
 void writer_thread(struct inode *inode)
 {
-  for (int i = 1; i <= 10; i++){
+  for (int i = 1; i <= 2; i++){
     inode_write_at(inode, &i);
-    printf("write int:  %d\n", inode->data);
+    //printf("write int:  %d\n", inode->data);
   }
 }
 
