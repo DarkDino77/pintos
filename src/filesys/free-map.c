@@ -31,20 +31,24 @@ free_map_allocate (size_t cnt, disk_sector_t *sectorp)
 {
   disk_sector_t sector;
 
+  lock_acquire(&free_map_lock);
+
   sector = bitmap_scan_and_flip (free_map, 0, cnt, false);
+
   if (sector != BITMAP_ERROR
       && free_map_file != NULL
       && !bitmap_write (free_map, free_map_file))
     {
-      lock_acquire(&free_map_lock);
       bitmap_set_multiple (free_map, sector, cnt, false);
-      lock_release(&free_map_lock);
 
       sector = BITMAP_ERROR;
     }
 
+  lock_release(&free_map_lock);
+
   if (sector != BITMAP_ERROR)
     *sectorp = sector;
+
   return sector != BITMAP_ERROR;
 }
 
