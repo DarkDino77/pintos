@@ -136,6 +136,7 @@ static bool verify_fix_length(void* start, unsigned length)
 
   for (unsigned i = 0; i < (length + diff); i += PGSIZE) {
       if (!is_user_vaddr(curr_addr)) {
+
         return false;
       }
 
@@ -360,8 +361,13 @@ syscall_handler (struct intr_frame *f)
 {
   int32_t* esp = (int32_t*)f->esp;
 
-  if (!verify_fix_length(esp, sizeof(struct intr_frame))) {
+  const int32_t syscall_nr = esp[0];
+  const int arg_count = argc[syscall_nr];
+
+  /* Check that there is space for the number of arguments passed */
+  if (!verify_fix_length(esp, (arg_count + 1) * sizeof(int32_t))) {
     process_exit(-1);
+
     return;
   }
 
