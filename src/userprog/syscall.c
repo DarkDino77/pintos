@@ -134,7 +134,11 @@ static bool verify_fix_length(void* start, unsigned length)
   void *curr_addr = pg_round_down(start);
   size_t diff = (size_t)start - (size_t)curr_addr;
 
-  for (int i = diff + length; i > 0; i -= PGSIZE) {
+  for (unsigned i = 0; i < (length + diff); i += PGSIZE) {
+      if (!is_user_vaddr(curr_addr)) {
+        return false;
+      }
+
     if (!pagedir_get_page(thread->pagedir, curr_addr)) {
       return false;
     }
@@ -151,9 +155,6 @@ static bool verify_fix_length(void* start, unsigned length)
  */
 static bool verify_variable_length(const char* start)
 {
-  // ADD YOUR CODE HERE
-  (void)start;
-
   struct thread *thread = thread_current();
 
   for (const char *c = start; ; ++c) {
@@ -243,6 +244,7 @@ handle_read(int32_t *esp)
   const unsigned int length = esp[3];
 
   if (!verify_fix_length(buffer, length)) {
+    process_exit(-1);
     return -1;
   }
 
