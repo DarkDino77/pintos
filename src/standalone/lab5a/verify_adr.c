@@ -52,12 +52,8 @@ static bool verify_variable_length(char* start)
 
   struct thread *thread = thread_current();
 
-  if (!pagedir_get_page(thread->pagedir, pg_round_down(start))) {
-    return false;
-  }
-
   for (char *c = start; ; ++c) {
-    if (pg_round_down(c) == c) {
+    if (pg_round_down(c) == c || c == start) {
       if (!pagedir_get_page(thread->pagedir, c)) {
         return false;
       }

@@ -115,7 +115,66 @@
     - lås
 */
 
+/*
+  - exec
+  - open
+  -read
+  - write
+  - remove
+  - create
+ */
+
 static void syscall_handler (struct intr_frame *);
+
+static bool verify_fix_length(void* start, unsigned length)
+{
+  // ADD YOUR CODE HERE
+  struct thread *thread = thread_current();
+
+  void *curr_addr = pg_round_down(start);
+  size_t diff = (size_t)start - (size_t)curr_addr;
+
+  for (int i = diff + length; i > 0; i -= PGSIZE) {
+    if (!pagedir_get_page(thread->pagedir, curr_addr)) {
+      return false;
+    }
+
+    curr_addr = (char *)curr_addr + PGSIZE;
+  }
+
+  return true;
+}
+
+/* Verify all addresses from and including 'start' up to and including
+ * the address first containg a null-character ('\0'). (The way
+ * C-strings are stored.)
+ */
+static bool verify_variable_length(const char* start)
+{
+  // ADD YOUR CODE HERE
+  (void)start;
+
+  struct thread *thread = thread_current();
+
+  for (const char *c = start; ; ++c) {
+    if (pg_round_down(c) == c || c == start) {
+      if (!is_user_vaddr(c)) {
+        return false;
+      }
+
+      if (!pagedir_get_page(thread->pagedir, c)) {
+        return false;
+      }
+    }
+
+    if (*c == '\0') {
+      break;
+    }
+  }
+
+  return true;
+}
+
 
 void
 syscall_init (void)
@@ -146,6 +205,11 @@ static int
 handle_open(int32_t *esp)
 {
   const char *name = (const char *)esp[1];
+
+  if (!verify_variable_length(name)) {
+    return -1;
+  }
+
   struct file *opened_file = filesys_open(name);
 
   if (!opened_file) {
@@ -177,6 +241,10 @@ handle_read(int32_t *esp)
   const int fd = esp[1];
   uint8_t *buffer = (uint8_t *)esp[2];
   const unsigned int length = esp[3];
+
+  if (!verify_fix_length(buffer, length)) {
+    return -1;
+  }
 
   if (fd != STDIN_FILENO) {
     /* fd is a regular file */
@@ -213,6 +281,10 @@ handle_write(int32_t *esp)
   const int fd = esp[1];
   char *buffer = (char *)esp[2];
   const size_t length = esp[3];
+
+  if (!verify_fix_length(buffer, length)) {
+    return -1;
+  }
 
   if (fd != STDOUT_FILENO) {
     /* fd is a regular file */
@@ -290,7 +362,6 @@ syscall_handler (struct intr_frame *f)
   {
     case SYS_HALT:
     {
-
       power_off();
       break;
     }
@@ -304,9 +375,15 @@ syscall_handler (struct intr_frame *f)
     case SYS_EXEC:
     {
       const char *cmd_line = (const char *)esp[1];
-      const pid_t pid = process_execute(cmd_line);
 
-      f->eax = pid;
+      if (!verify_variable_length(cmd_line)) {
+        f->eax = -1;
+      } else {
+        const pid_t pid = process_execute(cmd_line);
+
+        f->eax = pid;
+      }
+
       break;
     }
 
@@ -325,7 +402,11 @@ syscall_handler (struct intr_frame *f)
       const char *name = (const char *)esp[1];
       unsigned int size = (unsigned int)esp[2];
 
-      f->eax = filesys_create(name, size);
+      if (!verify_variable_length(name)) {
+        f->eax = -1;
+      } else {
+        f->eax = filesys_create(name, size);
+      }
 
       break;
     }
@@ -333,7 +414,12 @@ syscall_handler (struct intr_frame *f)
     case SYS_REMOVE:
     {
       const char *name = (const char *)esp[1];
-      f->eax = filesys_remove(name);
+
+      if (!verify_variable_length(name)) {
+        f->eax = -1;
+      } else {
+        f->eax = filesys_remove(name);
+      }
 
       break;
     }

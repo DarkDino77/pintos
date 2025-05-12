@@ -1,12 +1,44 @@
 #include <syscall.h>
 #include <stdio.h>
+#include <stdint.h>
+#include <string.h>
+#include "tests/lib.h"
+#include "tests/main.h"
 
+/**
+ * From threads/vaddr.h:
+ */
+#define BITMASK(SHIFT, CNT) (((1ul << (CNT)) - 1) << (SHIFT))
+
+#define PGSHIFT 0                          /* Index of first offset bit. */
+#define PGBITS  12                         /* Number of offset bits. */
+#define PGSIZE  (1 << PGBITS)              /* Bytes in a page. */
+#define PGMASK  BITMASK(PGSHIFT, PGBITS)   /* Page offset bits (0:12). */
+
+static inline void *pg_round_up (const void *va) {
+    return (void *) (((uintptr_t) va + PGSIZE - 1) & ~PGMASK);
+}
+
+#define PHYS_BASE ((void *)0xC0000000)
+
+const char filename[] = "f";
+char stack_backup[2];
 
 int main(void)
 {
-  int handle = open ("sample.txt");
-  if (handle < 2)
-    printf("open() returned %d", handle);
+  /* // Call open() with a string placed right before PHYS_BASE, but without a terminator: */
+  int len = strlen(filename);
+  char *copy_start = PHYS_BASE;
+  copy_start -= len;
+
+  // Note: We will be overwriting parts of the stack. We need to restore it afterwards.
+  for (int i = 0; i < len; i++) {
+    stack_backup[i] = copy_start[i];
+    copy_start[i] = filename[i];
+  }
+
+  // Call open with a non-null-terminated string. This should fail.
+  int fd = open(copy_start);
 
   return 0;
 }
