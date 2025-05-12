@@ -358,6 +358,11 @@ syscall_handler (struct intr_frame *f)
 {
   int32_t* esp = (int32_t*)f->esp;
 
+  if (!verify_fix_length(esp, sizeof(struct intr_frame))) {
+    process_exit(-1);
+    return;
+  }
+
   switch ( esp[0])
   {
     case SYS_HALT:

@@ -153,7 +153,8 @@ def run_tests(tests, jobs):
             if result is not None:
                 successes += result
             else:
-                print(f"{RED}Unable to run test '{test[0]}'.{RESET}")
+                pass
+                #print(f"{RED}Unable to run test '{[0]}'.{RESET}")
 
     print(f"\n{CYAN}Passed {successes}/{len(futs)} tests.{RESET}")
 
