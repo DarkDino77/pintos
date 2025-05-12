@@ -39,7 +39,6 @@ pid_t plist_insert(const pid_t parent_pid)
     process_list.free_pid_count -= 1;
   }
 
-  lock_release(&process_list.process_list_lock);
 
   /* Now that we have a pid, we don't need to lock anymore */
   if (pid != INVALID_PID) {
@@ -52,6 +51,8 @@ pid_t plist_insert(const pid_t parent_pid)
     sema_init(&proc->wait_sema, 0);
     lock_init(&proc->process_lock);
   }
+
+  lock_release(&process_list.process_list_lock);
 
   return pid;
 }

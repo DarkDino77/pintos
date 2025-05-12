@@ -363,7 +363,20 @@ syscall_handler (struct intr_frame *f)
 {
   int32_t* esp = (int32_t*)f->esp;
 
+  if (!verify_fix_length(esp, sizeof(*esp))) {
+    process_exit(-1);
+
+    return;
+  }
+
   const int32_t syscall_nr = esp[0];
+
+  if (syscall_nr >= SYS_NUMBER_OF_CALLS || syscall_nr < 0) {
+    process_exit(-1);
+
+    return;
+  }
+
   const int arg_count = argc[syscall_nr];
 
   /* Check that there is space for the number of arguments passed */
@@ -373,7 +386,7 @@ syscall_handler (struct intr_frame *f)
     return;
   }
 
-  switch ( esp[0])
+  switch (syscall_nr)
   {
     case SYS_HALT:
     {
@@ -393,6 +406,7 @@ syscall_handler (struct intr_frame *f)
 
       if (!verify_variable_length(cmd_line)) {
         f->eax = -1;
+        process_exit(-1);
       } else {
         const pid_t pid = process_execute(cmd_line);
 
@@ -512,7 +526,7 @@ syscall_handler (struct intr_frame *f)
       printf ("Stack top + 0: %d\n", esp[0]);
       printf ("Stack top + 1: %d\n", esp[1]);
 
-      thread_exit ();
+      process_exit(-1);
     }
   }
 }
