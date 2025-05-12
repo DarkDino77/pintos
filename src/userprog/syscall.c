@@ -209,6 +209,7 @@ handle_open(int32_t *esp)
   const char *name = (const char *)esp[1];
 
   if (!verify_variable_length(name)) {
+    process_exit(-1);
     return -1;
   }
 
@@ -286,6 +287,7 @@ handle_write(int32_t *esp)
   const size_t length = esp[3];
 
   if (!verify_fix_length(buffer, length)) {
+    process_exit(-1);
     return -1;
   }
 
@@ -415,8 +417,11 @@ syscall_handler (struct intr_frame *f)
       const char *name = (const char *)esp[1];
       unsigned int size = (unsigned int)esp[2];
 
+      // TODO hjälpfunktion
+      // TODO flytta till egen funktion
       if (!verify_variable_length(name)) {
         f->eax = -1;
+        process_exit(-1);
       } else {
         f->eax = filesys_create(name, size);
       }
@@ -430,6 +435,7 @@ syscall_handler (struct intr_frame *f)
 
       if (!verify_variable_length(name)) {
         f->eax = -1;
+        process_exit(-1);
       } else {
         f->eax = filesys_remove(name);
       }
