@@ -152,9 +152,6 @@ def run_tests(tests, jobs):
 
             if result is not None:
                 successes += result
-            else:
-                pass
-                #print(f"{RED}Unable to run test '{[0]}'.{RESET}")
 
     print(f"\n{CYAN}Passed {successes}/{len(futs)} tests.{RESET}")
 
@@ -187,11 +184,15 @@ def run_specified_tests(tests, jobs):
 
     run_tests(tests_to_run, jobs)
 
+
 def run_single_test(test):
     name = test[0]
     result = subprocess.run(['pintos-single-test', name], capture_output=True, text=True)
 
     if result.returncode != 0:
+        print(f"{RED}Unable to run test '{name}':{RESET}")
+        for line in result.stderr.splitlines():
+            print(f"    {YELLOW}{line}{RESET}")
         return None
 
     success = print_test_output(test, result.stdout)
