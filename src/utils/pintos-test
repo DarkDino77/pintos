@@ -141,6 +141,10 @@ NORMAL = '\x1b[22m'
 
 
 def run_tests(tests, jobs):
+    # Clean beforehand to force the tests to run again
+    subprocess.run(['make', 'clean'], capture_output=True, text=True)
+    subprocess.run(['make', f"-j{jobs}"], capture_output=True, text=True)
+
     successes = 0
 
     with futures.ThreadPoolExecutor(jobs) as tp:
