@@ -17,8 +17,12 @@ void plist_init()
     memset(process_list.content, 0, PLIST_CAPACITY * sizeof(*process_list.content));
 
     for (int i = 0; i < PLIST_CAPACITY; ++i) {
+      struct process *proc = &process_list.content[i];
       process_list.free_pids[i] = PLIST_CAPACITY - i - 1;
-      process_list.content[i].is_free = true;
+      proc->is_free = true;
+
+      sema_init(&proc->wait_sema, 0);
+      lock_init(&proc->process_lock);
     }
 
     process_list.free_pid_count = PLIST_CAPACITY;
@@ -46,8 +50,7 @@ pid_t plist_insert(const pid_t parent_pid)
     proc->is_free = false;
     proc->exit_code = -1;
 
-    sema_init(&proc->wait_sema, 0);
-    lock_init(&proc->process_lock);
+
   }
 
   lock_release(&process_list.process_list_lock);
@@ -72,11 +75,7 @@ struct process *plist_find(pid_t pid)
 
 struct process *plist_remove(pid_t pid)
 {
-  bool should_release = false;
-  if (!lock_held_by_current_thread(&process_list.process_list_lock)) {
-    lock_acquire(&process_list.process_list_lock);
-    should_release = true;
-  }
+  lock_acquire(&process_list.process_list_lock);
 
   struct process *result = NULL;
 
@@ -89,27 +88,19 @@ struct process *plist_remove(pid_t pid)
     result = &process_list.content[pid];
   }
 
-  if (should_release) {
-    lock_release(&process_list.process_list_lock);
-  }
+  lock_release(&process_list.process_list_lock);
 
   return result;
 }
 
 void plist_for_each(void (*exec)(pid_t, struct process *, int), int aux)
 {
-  lock_acquire(&process_list.process_list_lock);
-
   for (int i = 0; i < PLIST_CAPACITY; ++i) {
     struct process *proc = &process_list.content[i];
 
     /* We don't need to lock when checking is_free here since it can't be changed without holding global list lock */
     if (!proc->is_free) {
-      lock_acquire(&proc->process_lock);
       exec(i, proc, aux);
-      lock_release(&proc->process_lock);
     }
   }
-
-  lock_release(&process_list.process_list_lock);
 }

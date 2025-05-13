@@ -177,7 +177,6 @@ static bool verify_variable_length(const char* start)
   return true;
 }
 
-
 void
 syscall_init (void)
 {
@@ -253,11 +252,12 @@ handle_read(int32_t *esp)
   if (fd != STDIN_FILENO) {
     /* fd is a regular file */
     struct thread *current_thread = thread_current();
-    struct file *fc= flist_find(&current_thread->fdtable, fd);
+    struct file *fc = flist_find(&current_thread->fdtable, fd);
 
     if (fc) {
       return file_read(fc, buffer, length);
     } else {
+      process_exit(-1);
       return -1;
     }
   } else {
@@ -299,6 +299,7 @@ handle_write(int32_t *esp)
     if (fc) {
       return file_write(fc, buffer, length);
     } else {
+      process_exit(-1);
       return -1;
     }
   } else {
@@ -336,7 +337,7 @@ handle_tell(int32_t *esp)
   const int fd = esp[1];
 
   struct thread *current_thread = thread_current();
-  struct file *fc= flist_find(&current_thread->fdtable, fd);
+  struct file *fc = flist_find(&current_thread->fdtable, fd);
 
   if (!fc) {
     return -1;

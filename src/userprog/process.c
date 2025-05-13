@@ -32,15 +32,26 @@ void process_init(void)
    plist_init();
 }
 
+/* Iterates through all child processes of a parent and decreases their alive_count. */
 static void exit_process_helper(pid_t pid, struct process *proc, pid_t parent_pid)
 {
-   if (proc->parent_pid == parent_pid) {
-      proc->alive_count -= 1;
+  /* When entering this function we already have the exiting process' own lock
+     so we need to make sure we don't acquire it again.
+ */
+  if (pid == parent_pid)
+    return;
 
-      if (proc->alive_count == 0) {
-         plist_remove(pid);
-      }
-   }
+  lock_acquire(&proc->process_lock);
+
+  if (proc->parent_pid == parent_pid) {
+    proc->alive_count -= 1;
+
+    if (proc->alive_count == 0) {
+      plist_remove(pid);
+    }
+  }
+
+  lock_release(&proc->process_lock);
 }
 
 /* This function is currently never called. As thread_exit does not
@@ -65,9 +76,12 @@ void process_exit(int status)
 
 static void print_process_helper(pid_t pid, struct process *proc, int)
 {
+  lock_acquire(&proc->process_lock);
    printf("# %-6d %-6d %-6d %-6d\n",
       pid, proc->parent_pid, proc->alive_count, proc->exit_code
    );
+
+  lock_release(&proc->process_lock);
 }
 
 /* Print a list of all running processes. The list shall include all
@@ -116,10 +130,10 @@ process_execute (const char *command_line)
   /* COPY command line out of parent process memory */
   arguments.command_line = malloc(command_line_size);
   strlcpy(arguments.command_line, command_line, command_line_size);
-   arguments.new_pid = INVALID_PID;
+  arguments.new_pid = INVALID_PID;
 
-   arguments.parent_pid = thread_current()->pid;
-   sema_init(&arguments.process_started_sema, 0);
+  arguments.parent_pid = thread_current()->pid;
+  sema_init(&arguments.process_started_sema, 0);
 
   strlcpy_first_word (debug_name, command_line, 64);
 
@@ -173,7 +187,6 @@ start_process (struct parameters_to_start_process* parameters)
   if_.eflags = FLAG_IF | FLAG_MBS;
 
   success = load (file_name, &if_.eip, &if_.esp);
-
 
   debug("%s#%d: start_process(...): load returned %d\n",
         thread_current()->name,
@@ -259,17 +272,30 @@ process_wait (int child_id)
 
    /* Yes! You need to do something good here ! */
   struct process *wait_proc = plist_find(child_id);
+
+  if (!wait_proc) {
+    return -1;
+  }
+
+  //lock_acquire(&wait_proc->process_lock);
+
   const bool wait_allowed = wait_proc && (wait_proc->parent_pid == cur->pid);
 
   if (!wait_allowed) {
-   return -1;
+    //lock_release(&wait_proc->process_lock);
+
+    return -1;
   }
+
+  //lock_release(&wait_proc->process_lock);
 
   sema_down(&wait_proc->wait_sema);
   status = wait_proc->exit_code;
 
   /* We have waited for the child so it's no longer needed, we can remove it. */
+  lock_acquire(&wait_proc->process_lock);
   plist_remove(child_id);
+  lock_release(&wait_proc->process_lock);
 
   debug("%s#%d: process_wait(%d) RETURNS %d\n",
         cur->name, cur->tid, child_id, status);
@@ -320,14 +346,16 @@ process_cleanup (void)
       proc->alive_count -= 1;
     }
 
-    lock_release(&proc->process_lock);
-
     if (proc->alive_count == 0) {
       /* Both this process and it's parent are dead, remove the process */
       plist_remove(pid);
     }
 
     plist_for_each(exit_process_helper, pid);
+
+    flist_for_each(&cur->fdtable, close_process_file, 0);
+
+    lock_release(&proc->process_lock);
   }
 
   /* Later tests DEPEND on this output to work correct. You will have
@@ -358,8 +386,6 @@ process_cleanup (void)
       pagedir_activate (NULL);
       pagedir_destroy (pd);
     }
-
-  flist_for_each(&cur->fdtable, close_process_file, 0);
 
   debug("%s#%d: process_cleanup() DONE with status %d\n",
         cur->name, cur->tid, status);
