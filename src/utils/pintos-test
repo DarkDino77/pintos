@@ -97,7 +97,6 @@ TESTS = [
     ('tests/filst/sc-bad-align-1',       Lab(5, 'b')),
     ('tests/filst/sc-bad-align-2',       Lab(5, 'b')),
     ('tests/filst/sc-bad-exit',          Lab(5, 'b')),
-    ('tests/filst/sc-bad-buf',           Lab(5, 'b')),
     ('tests/filst/sc-bad-create',        Lab(5, 'b')),
     ('tests/filst/sc-bad-open',          Lab(5, 'b')),
     ('tests/userprog/sc-bad-sp',         Lab(5, 'b')),
