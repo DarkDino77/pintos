@@ -39,8 +39,6 @@ pid_t plist_insert(const pid_t parent_pid)
     process_list.free_pid_count -= 1;
   }
 
-
-  /* Now that we have a pid, we don't need to lock anymore */
   if (pid != INVALID_PID) {
     struct process *proc = &process_list.content[pid];
     proc->parent_pid = parent_pid;

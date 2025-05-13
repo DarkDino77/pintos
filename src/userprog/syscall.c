@@ -372,6 +372,12 @@ syscall_handler (struct intr_frame *f)
   const int32_t syscall_nr = esp[0];
 
   if (syscall_nr >= SYS_NUMBER_OF_CALLS || syscall_nr < 0) {
+    // TODO: don't duplicate code from default case in switch
+    printf ("Executed an unknown system call!\n");
+
+    printf ("Stack top + 0: %d\n", esp[0]);
+    printf ("Stack top + 1: %d\n", esp[1]);
+
     process_exit(-1);
 
     return;
