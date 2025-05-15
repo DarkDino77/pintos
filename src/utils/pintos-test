@@ -143,7 +143,20 @@ NORMAL = '\x1b[22m'
 def run_tests(tests, jobs):
     # Clean beforehand to force the tests to run again
     subprocess.run(['make', 'clean'], capture_output=True, text=True)
-    subprocess.run(['make', f"-j{jobs}"], capture_output=True, text=True)
+    make_result = subprocess.run(['make', f"-j{jobs}"], capture_output=True, text=True)
+
+    if make_result.returncode != 0:
+        # Compilation failed, abort testing.
+        make_output = make_result.stderr
+
+        print(f"{RED}Compilation error:{RESET}")
+
+        for line in make_output.splitlines():
+            print(f"    {YELLOW}{line}{RESET}")
+
+        print(f"{CYAN}\nStopping.{RESET}")
+
+        return
 
     successes = 0
 
