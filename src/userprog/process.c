@@ -41,7 +41,6 @@ static void exit_process_helper(pid_t pid, struct process *proc, pid_t parent_pi
   if (pid == parent_pid)
     return;
 
-  lock_acquire(&proc->process_lock);
 
   if (proc->parent_pid == parent_pid) {
     proc->alive_count -= 1;
@@ -51,7 +50,6 @@ static void exit_process_helper(pid_t pid, struct process *proc, pid_t parent_pi
     }
   }
 
-  lock_release(&proc->process_lock);
 }
 
 /* This function is currently never called. As thread_exit does not
@@ -66,32 +64,34 @@ void process_exit(int status)
    ASSERT(pid != INVALID_PID);
    struct process *proc = plist_find(pid);
    ASSERT(proc);
-
-   lock_acquire(&proc->process_lock);
+   lock_acquire(&process_list.process_list_lock);
+   //lock_acquire(&proc->process_lock);
    proc->exit_code = status;
-   lock_release(&proc->process_lock);
+   //lock_release(&proc->process_lock);
 
+   lock_release(&process_list.process_list_lock);
    thread_exit();
 }
 
 static void print_process_helper(pid_t pid, struct process *proc, int)
 {
-  lock_acquire(&proc->process_lock);
    printf("# %-6d %-6d %-6d %-6d\n",
       pid, proc->parent_pid, proc->alive_count, proc->exit_code
    );
 
-  lock_release(&proc->process_lock);
 }
 
 /* Print a list of all running processes. The list shall include all
  * relevant debug information in a clean, readable format. */
 void process_print_list()
 {
+  lock_acquire(&process_list.process_list_lock);
+ 
    printf("# ======== PROCESSES ========\n");
    printf("# PID    PARENT ALIVE  EXIT CODE\n");
    plist_for_each(print_process_helper, 0);
    printf("# ===========================\n");
+   lock_release(&process_list.process_list_lock);
 }
 
 struct parameters_to_start_process
@@ -149,12 +149,13 @@ process_execute (const char *command_line)
    process_id = arguments.new_pid;
 
   /* WHICH thread may still be using this right now? */
-  free(arguments.command_line);
 
   debug("%s#%d: process_execute(\"%s\") RETURNS %d\n",
         thread_current()->name,
         thread_current()->tid,
         command_line, process_id);
+
+  free(arguments.command_line);
 
   /* MUST be -1 if `load' in `start_process' return false */
   return process_id;
@@ -271,32 +272,35 @@ process_wait (int child_id)
         cur->name, cur->tid, child_id);
 
    /* Yes! You need to do something good here ! */
+   lock_acquire(&process_list.process_list_lock);
   struct process *wait_proc = plist_find(child_id);
 
   if (!wait_proc) {
+    lock_release(&process_list.process_list_lock);
     return -1;
   }
-
   //lock_acquire(&wait_proc->process_lock);
 
   const bool wait_allowed = wait_proc && (wait_proc->parent_pid == cur->pid);
 
   if (!wait_allowed) {
     //lock_release(&wait_proc->process_lock);
-
+    lock_release(&process_list.process_list_lock);
     return -1;
   }
-
   //lock_release(&wait_proc->process_lock);
+  lock_release(&process_list.process_list_lock);
 
   sema_down(&wait_proc->wait_sema);
+  lock_acquire(&process_list.process_list_lock);
+  //lock_acquire(&wait_proc->process_lock);
   status = wait_proc->exit_code;
 
   /* We have waited for the child so it's no longer needed, we can remove it. */
-  lock_acquire(&wait_proc->process_lock);
+  
   plist_remove(child_id);
-  lock_release(&wait_proc->process_lock);
-
+  //lock_release(&wait_proc->process_lock);
+  lock_release(&process_list.process_list_lock);
   debug("%s#%d: process_wait(%d) RETURNS %d\n",
         cur->name, cur->tid, child_id, status);
 
@@ -335,9 +339,9 @@ process_cleanup (void)
   debug("%s#%d: process_cleanup() ENTERED\n", cur->name, cur->tid);
 
   /* Only handle exiting if this isn't the kernel process. */
+  lock_acquire(&process_list.process_list_lock);
   if (pid != INVALID_PID) {
-    lock_acquire(&proc->process_lock);
-
+    //lock_acquire(&proc->process_lock);
     status = proc->exit_code;
     proc->alive_count -= 1;
 
@@ -351,12 +355,12 @@ process_cleanup (void)
       plist_remove(pid);
     }
 
+    //lock_release(&proc->process_lock);
     plist_for_each(exit_process_helper, pid);
 
-    flist_for_each(&cur->fdtable, close_process_file, 0);
 
-    lock_release(&proc->process_lock);
   }
+ 
 
   /* Later tests DEPEND on this output to work correct. You will have
    * to find the actual exit status in your process list. It is
@@ -366,10 +370,12 @@ process_cleanup (void)
    * possibly before the printf is completed.)
    */
   printf("%s: exit(%d)\n", thread_name(), status);
-
+  lock_release(&process_list.process_list_lock);
   if (pid != INVALID_PID) {
     sema_up(&proc->wait_sema);
   }
+
+  flist_for_each(&cur->fdtable, close_process_file, 0);
 
   /* Destroy the current process's page directory and switch back
      to the kernel-only page directory. */

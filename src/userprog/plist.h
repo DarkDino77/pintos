@@ -41,7 +41,7 @@ struct plist {
   size_t free_pid_count;
   struct lock process_list_lock;
 };
-
+extern struct plist process_list;
 void plist_init(void);
 pid_t plist_insert(const pid_t parent_pid);
 struct process *plist_find(pid_t pid);
