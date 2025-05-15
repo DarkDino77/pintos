@@ -51,9 +51,7 @@ static void exit_process_helper(pid_t pid, struct process *proc, pid_t parent_pi
     lock_release(&proc->process_lock);
 
     if (alive_count == 0) {
-      lock_acquire(&process_list.process_list_lock);
       plist_remove(pid);
-      lock_release(&process_list.process_list_lock);
     }
   }
 }
@@ -69,19 +67,10 @@ void process_exit(int status)
   const pid_t pid = curr_thread->pid;
   ASSERT(pid != INVALID_PID);
 
-  // Behövs lock här?
-  //lock_acquire(&process_list.process_list_lock);
-
   struct process *proc = plist_find(pid);
   ASSERT(proc);
 
-  //lock_release(&process_list.process_list_lock);
-  //lock_acquire(&process_list.process_list_lock);
-  //lock_acquire(&proc->process_lock);
   proc->exit_code = status;
-  //lock_release(&proc->process_lock);
-
-  //lock_release(&process_list.process_list_lock);
 
   thread_exit();
 }
@@ -293,16 +282,14 @@ process_wait (int child_id)
     lock_release(&process_list.process_list_lock);
     return -1;
   }
-  //lock_acquire(&wait_proc->process_lock);
 
   const bool wait_allowed = wait_proc && (wait_proc->parent_pid == cur->pid);
 
   if (!wait_allowed) {
-    //lock_release(&wait_proc->process_lock);
     lock_release(&process_list.process_list_lock);
     return -1;
   }
-  //lock_release(&wait_proc->process_lock);
+
   lock_release(&process_list.process_list_lock);
 
   sema_down(&wait_proc->wait_sema);
@@ -310,9 +297,7 @@ process_wait (int child_id)
   status = wait_proc->exit_code;
 
   /* We have waited for the child so it's no longer needed, we can remove it. */
-  lock_acquire(&process_list.process_list_lock);
   plist_remove(child_id);
-  lock_release(&process_list.process_list_lock);
 
   debug("%s#%d: process_wait(%d) RETURNS %d\n",
         cur->name, cur->tid, child_id, status);
@@ -354,7 +339,6 @@ process_cleanup (void)
   /* Only handle exiting if this isn't the kernel process. */
  // lock_acquire(&process_list.process_list_lock);
   if (pid != INVALID_PID) {
-    //lock_acquire(&proc->process_lock);
     lock_acquire(&proc->process_lock);
     status = proc->exit_code;
     // TODO: can this print be moved further down?
@@ -374,12 +358,9 @@ process_cleanup (void)
 
     if (alive_count == 0) {
       /* Both this process and it's parent are dead, remove the process */
-      lock_acquire(&process_list.process_list_lock);
       plist_remove(pid);
-      lock_release(&process_list.process_list_lock);
     }
 
-    //lock_release(&proc->process_lock);
     plist_for_each(exit_process_helper, pid);
   } else {
     printf("%s: exit(%d)\n", thread_name(), status);
