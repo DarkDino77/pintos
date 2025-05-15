@@ -1,4 +1,0 @@
-cd build && make check
-make[1]: Entering directory '/home/denab905/Documents/tdiu16-labs/src/userprog/build'
-gcc -m32 -c ../../userprog/process.c -o userprog/process.o -march=pentium -std=gnu99 -ggdb -msoft-float -fno-omit-frame-pointer -ffreestanding -fno-inline -fno-pic -O -fno-stack-protector -nostdinc -I../.. -I../../lib -I../../lib/kernel -Wall -W -Wstrict-prototypes -Wmissing-prototypes -Wsystem-headers -DPINTOS -DUSERPROG -DFILESYS -DLEAKCHECK -MMD -MF userprog/process.d
-make[1]: Leaving directory '/home/denab905/Documents/tdiu16-labs/src/userprog/build'

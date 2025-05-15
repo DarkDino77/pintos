@@ -1,9 +1,0 @@
-../../userprog/process.c: In function ‘process_wait’:
-../../userprog/process.c:297:48: error: expected ‘;’ before ‘lock_acquire’
-  297 |   lock_acquire(&process_list.process_list_lock)
-      |                                                ^
-      |                                                ;
-  298 |   lock_acquire(&wait_proc->process_lock);
-      |   ~~~~~~~~~~~~                                  
-make[1]: *** [../../Make.config:58: userprog/process.o] Error 1
-make: *** [../Makefile.kernel:10: check] Error 2
