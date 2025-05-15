@@ -48,7 +48,7 @@ static void exit_process_helper(pid_t pid, struct process *proc, pid_t parent_pi
 
     if (proc->alive_count == 0) {
       lock_release(&proc->process_lock);
-      lock_acquire(&process_list.process_list_lock);
+     lock_acquire(&process_list.process_list_lock);
       plist_remove(pid);
       lock_release(&process_list.process_list_lock);
     }else{
@@ -71,7 +71,7 @@ void process_exit(int status)
    ASSERT(pid != INVALID_PID);
    lock_acquire(&process_list.process_list_lock);
    struct process *proc = plist_find(pid);
-   lock_release(&process_list.process_list_lock);
+  lock_release(&process_list.process_list_lock);
    ASSERT(proc);
    //lock_acquire(&process_list.process_list_lock);
    //lock_acquire(&proc->process_lock);
@@ -347,11 +347,12 @@ process_cleanup (void)
   debug("%s#%d: process_cleanup() ENTERED\n", cur->name, cur->tid);
 
   /* Only handle exiting if this isn't the kernel process. */
- 
+ // lock_acquire(&process_list.process_list_lock);
   if (pid != INVALID_PID) {
     //lock_acquire(&proc->process_lock);
     lock_acquire(&proc->process_lock);
     status = proc->exit_code;
+    printf("%s: exit(%d)\n", thread_name(), status);
     proc->alive_count -= 1;
 
     if (proc->parent_pid == INVALID_PID) {
@@ -374,6 +375,8 @@ process_cleanup (void)
     plist_for_each(exit_process_helper, pid);
 
 
+  }else {
+    printf("%s: exit(%d)\n", thread_name(), status);
   }
  
 
@@ -384,7 +387,9 @@ process_cleanup (void)
    * that may sometimes poweroff as soon as process_wait() returns,
    * possibly before the printf is completed.)
    */
-  printf("%s: exit(%d)\n", thread_name(), status);
+
+  //printf("%s: exit(%d)\n", thread_name(), status);
+  //lock_release(&process_list.process_list_lock);
  
   if (pid != INVALID_PID) {
     sema_up(&proc->wait_sema);
