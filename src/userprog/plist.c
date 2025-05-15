@@ -36,11 +36,14 @@ pid_t plist_insert(const pid_t parent_pid)
 
   /* Lock the global lock while we acquire a pid */
   lock_acquire(&process_list.process_list_lock);
+
   if (process_list.free_pid_count > 0) {
     pid = process_list.free_pids[process_list.free_pid_count - 1];
 
     process_list.free_pid_count -= 1;
   }
+
+  lock_release(&process_list.process_list_lock);
 
   if (pid != INVALID_PID) {
     struct process *proc = &process_list.content[pid];
@@ -49,9 +52,6 @@ pid_t plist_insert(const pid_t parent_pid)
     proc->is_free = false;
     proc->exit_code = -1;
   }
-
-  // TODO: can this lock be moved up to after the first if-block?
-  lock_release(&process_list.process_list_lock);
 
   return pid;
 }
@@ -74,7 +74,6 @@ struct process *plist_find(pid_t pid)
 
 struct process *plist_remove(pid_t pid)
 {
-
   struct process *result = NULL;
 
   if (pid_is_valid(pid)  ) {
@@ -94,19 +93,22 @@ struct process *plist_remove(pid_t pid)
 
 void plist_for_each(void (*exec)(pid_t, struct process *, int), int aux)
 {
+  lock_acquire(&process_list.process_list_lock);
+
   for (int i = 0; i < PLIST_CAPACITY; ++i) {
     struct process *proc = &process_list.content[i];
+    /* We don't need to lock process when checking is_free here since it can't be
+       changed without holding global list lock */
 
-    /* We don't need to lock when checking is_free here since it can't be changed without holding global list lock */
     //lock_acquire(&proc->process_lock);
-    lock_acquire(&process_list.process_list_lock);
-    // TODO: snygga till
+    // TODO: is process lock enough here?
     if (!proc->is_free) {
-     lock_release(&process_list.process_list_lock);
-     exec(i, proc, aux);
-    }else {
-      lock_release(&process_list.process_list_lock);
+      exec(i, proc, aux);
     }
+
+
     //lock_release(&proc->process_lock);
   }
+
+  lock_release(&process_list.process_list_lock);
 }

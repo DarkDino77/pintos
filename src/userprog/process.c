@@ -357,6 +357,7 @@ process_cleanup (void)
     //lock_acquire(&proc->process_lock);
     lock_acquire(&proc->process_lock);
     status = proc->exit_code;
+    // TODO: can this print be moved further down?
     printf("%s: exit(%d)\n", thread_name(), status);
     proc->alive_count -= 1;
 
@@ -365,22 +366,22 @@ process_cleanup (void)
       proc->alive_count -= 1;
     }
 
-    if (proc->alive_count == 0) {
+    /* Storing the alive count and then releasing lock should be fine since if at some point
+       the count went to zero it will stay there until the process dies. */
+    const int alive_count = proc->alive_count;
+
+    lock_release(&proc->process_lock);
+
+    if (alive_count == 0) {
       /* Both this process and it's parent are dead, remove the process */
-      lock_release(&proc->process_lock);
       lock_acquire(&process_list.process_list_lock);
       plist_remove(pid);
       lock_release(&process_list.process_list_lock);
-    }else{
-      lock_release(&proc->process_lock);
     }
-
 
     //lock_release(&proc->process_lock);
     plist_for_each(exit_process_helper, pid);
-
-
-  }else {
+  } else {
     printf("%s: exit(%d)\n", thread_name(), status);
   }
 
