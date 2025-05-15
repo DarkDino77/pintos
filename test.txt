@@ -1,3 +1,5 @@
 846a86b2efd9aad4ade624aa81afb2b04cec32e0 (Allt globalt, kom upp i 50? iterationer)
 4093b5890df08dbccf0455cd4877eb82c1ed5bce (Mindre globalt, kom upp i 40 iterationer)
 69c7b303c469fd548ead708b5d2a2d4deee29d60 (FUNKAR INTE!!!)
+de10183703b9fdb6a82f86bf648cc1c4a4338fc0 (100 iterationer ett lås för alive count 1 för null)
+
