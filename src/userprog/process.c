@@ -38,10 +38,6 @@ static void exit_process_helper(pid_t pid, struct process *proc, pid_t parent_pi
   /* When entering this function we already have the exiting process' own lock
      so we need to make sure we don't acquire it again.
   */
-  if (pid == parent_pid)
-    return;
-
-
   if (proc->parent_pid == parent_pid) {
     lock_acquire(&proc->process_lock);
 
@@ -275,22 +271,18 @@ process_wait (int child_id)
         cur->name, cur->tid, child_id);
 
    /* Yes! You need to do something good here ! */
-   lock_acquire(&process_list.process_list_lock);
   struct process *wait_proc = plist_find(child_id);
 
   if (!wait_proc) {
-    lock_release(&process_list.process_list_lock);
     return -1;
   }
 
   const bool wait_allowed = wait_proc && (wait_proc->parent_pid == cur->pid);
 
   if (!wait_allowed) {
-    lock_release(&process_list.process_list_lock);
     return -1;
   }
 
-  lock_release(&process_list.process_list_lock);
 
   sema_down(&wait_proc->wait_sema);
 
@@ -337,9 +329,10 @@ process_cleanup (void)
   debug("%s#%d: process_cleanup() ENTERED\n", cur->name, cur->tid);
 
   /* Only handle exiting if this isn't the kernel process. */
- // lock_acquire(&process_list.process_list_lock);
   if (pid != INVALID_PID) {
+    // TODO: is this lock necessary since the semaphore should handle synch with parent?
     lock_acquire(&proc->process_lock);
+
     status = proc->exit_code;
     // TODO: can this print be moved further down?
     printf("%s: exit(%d)\n", thread_name(), status);

@@ -60,13 +60,16 @@ struct process *plist_find(pid_t pid)
 {
   struct process *result = NULL;
 
-  if (pid_is_valid(pid) ) {
+  if (pid_is_valid(pid)) {
+    struct process *proc = &process_list.content[pid];
 
-    //lock_acquire(&process_list.content[pid].process_lock);
-    if (!process_list.content[pid].is_free) {
-        result = &process_list.content[pid];
+    lock_acquire(&proc->process_lock);
+
+    if (!proc->is_free) {
+      result = proc;
     }
-    //lock_release(&process_list.content[pid].process_lock);
+
+    lock_release(&proc->process_lock);
   }
 
   return result;
