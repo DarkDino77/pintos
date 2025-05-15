@@ -3,3 +3,4 @@
 69c7b303c469fd548ead708b5d2a2d4deee29d60 (FUNKAR INTE!!!)
 de10183703b9fdb6a82f86bf648cc1c4a4338fc0 (100 iterationer ett lås för alive count 1 för null)
 3818d3d7a359ecff30a75d44146d034d4f6b37e3 (232 iterationer, flyttade om lås lite)
+52ced1aecb29820a6389993c9163d6c965dac4ce (74 iterationer, flyttade lås in i plist istället för process)
