@@ -1,0 +1,2 @@
+846a86b2efd9aad4ade624aa81afb2b04cec32e0 (Allt globalt, kom upp i 50? iterationer)
+4093b5890df08dbccf0455cd4877eb82c1ed5bce (Mindre globalt, kom upp i 18 iterationer)
