@@ -131,13 +131,13 @@ TESTS = [
     ('tests/filesys/base/sm-seq-random', Lab(5, 'b'))
 ]
 
-GREEN  = '\x1b[32m'
-RED    = '\x1b[31m'
-RESET  = '\x1b[0m'
-YELLOW = '\x1b[33m'
-CYAN   = '\x1b[36m'
-BOLD   = '\x1b[1m'
-NORMAL = '\x1b[22m'
+COLOR_GREEN  = '\x1b[32m'
+COLOR_RED    = '\x1b[31m'
+COLOR_YELLOW = '\x1b[33m'
+COLOR_CYAN   = '\x1b[36m'
+COLOR_RESET  = '\x1b[0m'
+TEXT_NORMAL = '\x1b[22m'
+TEXT_BOLD   = '\x1b[1m'
 
 
 def run_tests(tests, jobs):
@@ -147,15 +147,12 @@ def run_tests(tests, jobs):
 
     if make_result.returncode != 0:
         # Compilation failed, abort testing.
-        make_output = make_result.stderr
+        print(f"{COLOR_RED}Compilation error:{COLOR_RESET}")
 
-        print(f"{RED}Compilation error:{RESET}")
+        for line in make_result.stderr.splitlines():
+            print(f"    {COLOR_YELLOW}{line}{COLOR_RESET}")
 
-        for line in make_output.splitlines():
-            print(f"    {YELLOW}{line}{RESET}")
-
-        print(f"{CYAN}\nStopping.{RESET}")
-
+        print(f"{COLOR_CYAN}\nStopping.{COLOR_RESET}")
         return
 
     successes = 0
@@ -169,7 +166,7 @@ def run_tests(tests, jobs):
             if result is not None:
                 successes += result
 
-    print(f"\n{CYAN}Passed {successes}/{len(futs)} tests.{RESET}")
+    print(f"\n{COLOR_CYAN}Passed {successes}/{len(futs)} tests.{COLOR_RESET}")
 
 
 def run_tests_in_range(min_lab, max_lab, jobs):
@@ -193,7 +190,7 @@ def run_specified_tests(tests, jobs):
                 index = to_int
 
         if index == None:
-            print(f"{YELLOW}Invalid test specified: '{t}'.{RESET}")
+            print(f"{COLOR_YELLOW}Invalid test specified: '{t}'.{COLOR_RESET}")
             return
         else:
             tests_to_run.append(TESTS[index])
@@ -206,9 +203,9 @@ def run_single_test(test):
     result = subprocess.run(['pintos-single-test', name], capture_output=True, text=True)
 
     if result.returncode != 0:
-        print(f"{RED}Unable to run test '{name}':{RESET}")
+        print(f"{COLOR_RED}Unable to run test '{name}':{COLOR_RESET}")
         for line in result.stderr.splitlines():
-            print(f"    {YELLOW}{line}{RESET}")
+            print(f"    {COLOR_YELLOW}{line}{COLOR_RESET}")
         return None
 
     success = print_test_output(test, result.stdout)
@@ -222,7 +219,7 @@ def print_tests(min_lab, max_lab):
         lab = t[1]
 
         if should_run_test(lab, min_lab, max_lab):
-            print(f"{BOLD}[{i}] {lab.number}{lab.part}.{NORMAL} {t[0]}")
+            print(f"{TEXT_BOLD}[{i}] {lab.number}{lab.part}.{TEXT_NORMAL} {t[0]}")
             i += 1
 
 
@@ -237,13 +234,13 @@ def print_test_output(test, output):
     lab = test[1]
 
     if output[0].startswith('pass'):
-        print(f"{GREEN}PASS '{name}' ({lab}).{RESET}")
+        print(f"{COLOR_GREEN}PASS '{name}' ({lab}).{COLOR_RESET}")
         return True
     elif output[0].startswith('FAIL'):
-        print(f"{RED}FAIL '{name}' ({lab}):{RESET}")
+        print(f"{COLOR_RED}FAIL '{name}' ({lab}):{COLOR_RESET}")
 
         for line in output[1:]:
-            print(f"{YELLOW}    {line}{RESET}")
+            print(f"{COLOR_YELLOW}    {line}{COLOR_RESET}")
 
         return False
 
@@ -280,9 +277,11 @@ def main():
 
     parser.add_argument('low', nargs='?', default=None)
     parser.add_argument('high', nargs='?', default=None)
-    parser.add_argument('-j', '--jobs', type=int, default=8)
-    parser.add_argument('-l', '--list', action='store_true', default=False, dest='list_tests')
-    parser.add_argument('-s', '--run-specific', nargs='?', default=None, dest='run_specific')
+    parser.add_argument('-j', '--jobs', type=int, default=8, help='How many tests should run concurrently.')
+    parser.add_argument('-l', '--list', action='store_true', default=False, dest='list_tests',
+                        help='Display all tests.')
+    parser.add_argument('-s', '--run-specific', nargs='?', default=None, dest='run_specific',
+                        help='Run specific test(s) by supplying number(s), separated by comma.')
 
     args = parser.parse_args()
 
