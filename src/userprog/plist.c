@@ -100,10 +100,10 @@ void plist_for_each(void (*exec)(pid_t, struct process *, int), int aux)
     /* We don't need to lock when checking is_free here since it can't be changed without holding global list lock */
     //lock_acquire(&proc->process_lock);
     lock_acquire(&process_list.process_list_lock);
-
+    // TODO: snygga till
     if (!proc->is_free) {
      lock_release(&process_list.process_list_lock);
-      exec(i, proc, aux);
+     exec(i, proc, aux);
     }else {
       lock_release(&process_list.process_list_lock);
     }
