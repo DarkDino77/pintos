@@ -41,7 +41,7 @@ static void exit_process_helper(pid_t pid, struct process *proc, pid_t parent_pi
   if (pid == parent_pid)
     return;
 
-
+  lock_acquire(&proc->process_lock);
   if (proc->parent_pid == parent_pid) {
     proc->alive_count -= 1;
 
@@ -49,6 +49,7 @@ static void exit_process_helper(pid_t pid, struct process *proc, pid_t parent_pi
       plist_remove(pid);
     }
   }
+  lock_release(&proc->process_lock);
 
 }
 
@@ -64,12 +65,12 @@ void process_exit(int status)
    ASSERT(pid != INVALID_PID);
    struct process *proc = plist_find(pid);
    ASSERT(proc);
-   lock_acquire(&process_list.process_list_lock);
-   //lock_acquire(&proc->process_lock);
+   //lock_acquire(&process_list.process_list_lock);
+   lock_acquire(&proc->process_lock);
    proc->exit_code = status;
-   //lock_release(&proc->process_lock);
+   lock_release(&proc->process_lock);
 
-   lock_release(&process_list.process_list_lock);
+   //lock_release(&process_list.process_list_lock);
    thread_exit();
 }
 
@@ -292,15 +293,14 @@ process_wait (int child_id)
   lock_release(&process_list.process_list_lock);
 
   sema_down(&wait_proc->wait_sema);
-  lock_acquire(&process_list.process_list_lock);
-  //lock_acquire(&wait_proc->process_lock);
+
   status = wait_proc->exit_code;
 
   /* We have waited for the child so it's no longer needed, we can remove it. */
-  
+  lock_acquire(&process_list.process_list_lock);
   plist_remove(child_id);
-  //lock_release(&wait_proc->process_lock);
   lock_release(&process_list.process_list_lock);
+
   debug("%s#%d: process_wait(%d) RETURNS %d\n",
         cur->name, cur->tid, child_id, status);
 
@@ -342,6 +342,7 @@ process_cleanup (void)
   lock_acquire(&process_list.process_list_lock);
   if (pid != INVALID_PID) {
     //lock_acquire(&proc->process_lock);
+    lock_acquire(&proc->process_lock);
     status = proc->exit_code;
     proc->alive_count -= 1;
 
@@ -354,7 +355,7 @@ process_cleanup (void)
       /* Both this process and it's parent are dead, remove the process */
       plist_remove(pid);
     }
-
+    lock_release(&proc->process_lock);
     //lock_release(&proc->process_lock);
     plist_for_each(exit_process_helper, pid);
 
