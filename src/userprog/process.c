@@ -37,26 +37,25 @@ static void exit_process_helper(pid_t pid, struct process *proc, pid_t parent_pi
 {
   /* When entering this function we already have the exiting process' own lock
      so we need to make sure we don't acquire it again.
- */
+  */
   if (pid == parent_pid)
     return;
 
 
   if (proc->parent_pid == parent_pid) {
-     lock_acquire(&proc->process_lock);
-    proc->alive_count -= 1;
+    lock_acquire(&proc->process_lock);
 
-    if (proc->alive_count == 0) {
-      lock_release(&proc->process_lock);
-     lock_acquire(&process_list.process_list_lock);
+    proc->alive_count -= 1;
+    const int alive_count = proc->alive_count;
+
+    lock_release(&proc->process_lock);
+
+    if (alive_count == 0) {
+      lock_acquire(&process_list.process_list_lock);
       plist_remove(pid);
       lock_release(&process_list.process_list_lock);
-    }else{
-      lock_release(&proc->process_lock);
     }
   }
-  
-
 }
 
 /* This function is currently never called. As thread_exit does not
@@ -66,20 +65,25 @@ static void exit_process_helper(pid_t pid, struct process *proc, pid_t parent_pi
  * from thread_exit - do not call cleanup twice! */
 void process_exit(int status)
 {
-   struct thread *curr_thread = thread_current();
-   const pid_t pid = curr_thread->pid;
-   ASSERT(pid != INVALID_PID);
-   lock_acquire(&process_list.process_list_lock);
-   struct process *proc = plist_find(pid);
-  lock_release(&process_list.process_list_lock);
-   ASSERT(proc);
-   //lock_acquire(&process_list.process_list_lock);
-   //lock_acquire(&proc->process_lock);
-   proc->exit_code = status;
-   //lock_release(&proc->process_lock);
+  struct thread *curr_thread = thread_current();
+  const pid_t pid = curr_thread->pid;
+  ASSERT(pid != INVALID_PID);
 
-   //lock_release(&process_list.process_list_lock);
-   thread_exit();
+  // Behövs lock här?
+  //lock_acquire(&process_list.process_list_lock);
+
+  struct process *proc = plist_find(pid);
+  ASSERT(proc);
+
+  //lock_release(&process_list.process_list_lock);
+  //lock_acquire(&process_list.process_list_lock);
+  //lock_acquire(&proc->process_lock);
+  proc->exit_code = status;
+  //lock_release(&proc->process_lock);
+
+  //lock_release(&process_list.process_list_lock);
+
+  thread_exit();
 }
 
 static void print_process_helper(pid_t pid, struct process *proc, int)
@@ -87,19 +91,20 @@ static void print_process_helper(pid_t pid, struct process *proc, int)
    printf("# %-6d %-6d %-6d %-6d\n",
       pid, proc->parent_pid, proc->alive_count, proc->exit_code
    );
-
 }
 
 /* Print a list of all running processes. The list shall include all
  * relevant debug information in a clean, readable format. */
 void process_print_list()
 {
+  // Behövs lock här?
   lock_acquire(&process_list.process_list_lock);
- 
+
    printf("# ======== PROCESSES ========\n");
    printf("# PID    PARENT ALIVE  EXIT CODE\n");
    plist_for_each(print_process_helper, 0);
    printf("# ===========================\n");
+
    lock_release(&process_list.process_list_lock);
 }
 
@@ -369,7 +374,7 @@ process_cleanup (void)
     }else{
       lock_release(&proc->process_lock);
     }
-    
+
 
     //lock_release(&proc->process_lock);
     plist_for_each(exit_process_helper, pid);
@@ -378,7 +383,7 @@ process_cleanup (void)
   }else {
     printf("%s: exit(%d)\n", thread_name(), status);
   }
- 
+
 
   /* Later tests DEPEND on this output to work correct. You will have
    * to find the actual exit status in your process list. It is
@@ -390,7 +395,7 @@ process_cleanup (void)
 
   //printf("%s: exit(%d)\n", thread_name(), status);
   //lock_release(&process_list.process_list_lock);
- 
+
   if (pid != INVALID_PID) {
     sema_up(&proc->wait_sema);
   }
