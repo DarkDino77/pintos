@@ -10,6 +10,7 @@ class Lab:
     number: int
     part: str
 
+
     def __init__(self, n, p):
         self.number = n
 
@@ -18,6 +19,7 @@ class Lab:
             p = max(*p)
 
         self.part = p
+
 
     # Operator overloads first compare number, then part if the lab numbers are equal
     def __le__(self, other):
@@ -31,6 +33,7 @@ class Lab:
 
         return self.number <= other.number
 
+
     def __ge__(self, other):
         if self.number is other.number:
             if self.part is None:
@@ -41,6 +44,7 @@ class Lab:
             return self.part >= other.part
 
         return self.number >= other.number
+
 
     def __str__(self):
         return f"{self.number}{self.part}"
@@ -213,7 +217,7 @@ def run_single_test(test):
     return success
 
 
-def print_tests(min_lab, max_lab):
+def print_test_list(min_lab, max_lab):
     i = 0
     for t in TESTS:
         lab = t[1]
@@ -296,8 +300,8 @@ def main():
         return
 
     if args.list_tests:
-        print_tests(min_lab, max_lab)
-    elif args.run_specific != None:
+        print_test_list(min_lab, max_lab)
+    elif args.run_specific is not None:
         tests_to_run = args.run_specific.split(',')
         run_specified_tests(tests_to_run, args.jobs)
     else:
