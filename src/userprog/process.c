@@ -39,12 +39,8 @@ static void exit_process_helper(pid_t pid, struct process *proc, pid_t parent_pi
      so we need to make sure we don't acquire it again.
   */
   if (proc->parent_pid == parent_pid) {
-    lock_acquire(&proc->process_lock);
-
     proc->alive_count -= 1;
     const int alive_count = proc->alive_count;
-
-    lock_release(&proc->process_lock);
 
     if (alive_count == 0) {
       plist_remove(pid);
@@ -82,15 +78,10 @@ static void print_process_helper(pid_t pid, struct process *proc, int)
  * relevant debug information in a clean, readable format. */
 void process_print_list()
 {
-  // Behövs lock här?
-  lock_acquire(&process_list.process_list_lock);
-
    printf("# ======== PROCESSES ========\n");
    printf("# PID    PARENT ALIVE  EXIT CODE\n");
    plist_for_each(print_process_helper, 0);
    printf("# ===========================\n");
-
-   lock_release(&process_list.process_list_lock);
 }
 
 struct parameters_to_start_process
@@ -282,7 +273,6 @@ process_wait (int child_id)
   if (!wait_allowed) {
     return -1;
   }
-
 
   sema_down(&wait_proc->wait_sema);
 

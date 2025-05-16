@@ -63,13 +63,13 @@ struct process *plist_find(pid_t pid)
   if (pid_is_valid(pid)) {
     struct process *proc = &process_list.content[pid];
 
-    lock_acquire(&proc->process_lock);
+    lock_acquire(&process_list.process_list_lock);
 
     if (!proc->is_free) {
       result = proc;
     }
 
-    lock_release(&proc->process_lock);
+    lock_release(&process_list.process_list_lock);
   }
 
   return result;
@@ -97,17 +97,20 @@ struct process *plist_remove(pid_t pid)
 
 void plist_for_each(void (*exec)(pid_t, struct process *, int), int aux)
 {
-  lock_acquire(&process_list.process_list_lock);
-
   for (int i = 0; i < PLIST_CAPACITY; ++i) {
     struct process *proc = &process_list.content[i];
     /* We don't need to lock process when checking is_free here since it can't be
        changed without holding global list lock */
     // TODO: is process lock enough here?
-    if (!proc->is_free) {
+    lock_acquire(&process_list.process_list_lock);
+    const bool is_free = proc->is_free;
+    lock_release(&process_list.process_list_lock);
+
+    lock_acquire(&proc->process_lock);
+    if (!is_free) {
       exec(i, proc, aux);
     }
-  }
 
-  lock_release(&process_list.process_list_lock);
+    lock_release(&proc->process_lock);
+  }
 }
