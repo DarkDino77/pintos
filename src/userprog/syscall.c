@@ -359,6 +359,45 @@ handle_close(int32_t *esp)
   }
 }
 
+static int
+handle_create(int32_t *esp)
+{
+  const char *name = (const char *)esp[1];
+  unsigned int size = (unsigned int)esp[2];
+
+  if (!verify_variable_length(name)) {
+    process_exit(-1);
+    return -1;
+  } else {
+    return filesys_create(name, size);
+  }
+}
+
+static int
+handle_remove(int32_t *esp)
+{
+  const char *name = (const char *)esp[1];
+
+  if (!verify_variable_length(name)) {
+    process_exit(-1);
+
+    return -1;
+  } else {
+    return filesys_remove(name);
+  }
+}
+
+static void
+unknown_syscall(int32_t *esp)
+{
+  printf ("Executed an unknown system call!\n");
+
+  printf ("Stack top + 0: %d\n", esp[0]);
+  printf ("Stack top + 1: %d\n", esp[1]);
+
+  process_exit(-1);
+}
+
 static void
 syscall_handler (struct intr_frame *f)
 {
@@ -373,13 +412,7 @@ syscall_handler (struct intr_frame *f)
   const int32_t syscall_nr = esp[0];
 
   if (syscall_nr >= SYS_NUMBER_OF_CALLS || syscall_nr < 0) {
-    // TODO: don't duplicate code from default case in switch
-    printf ("Executed an unknown system call!\n");
-
-    printf ("Stack top + 0: %d\n", esp[0]);
-    printf ("Stack top + 1: %d\n", esp[1]);
-
-    process_exit(-1);
+    unknown_syscall(esp);
 
     return;
   }
@@ -435,31 +468,14 @@ syscall_handler (struct intr_frame *f)
 
     case SYS_CREATE:
     {
-      const char *name = (const char *)esp[1];
-      unsigned int size = (unsigned int)esp[2];
-
-      // TODO hjälpfunktion
-      // TODO flytta till egen funktion
-      if (!verify_variable_length(name)) {
-        f->eax = -1;
-        process_exit(-1);
-      } else {
-        f->eax = filesys_create(name, size);
-      }
+      f->eax = handle_create(esp);
 
       break;
     }
 
     case SYS_REMOVE:
     {
-      const char *name = (const char *)esp[1];
-
-      if (!verify_variable_length(name)) {
-        f->eax = -1;
-        process_exit(-1);
-      } else {
-        f->eax = filesys_remove(name);
-      }
+      f->eax = handle_remove(esp);
 
       break;
     }
@@ -528,12 +544,7 @@ syscall_handler (struct intr_frame *f)
 
     default:
     {
-      printf ("Executed an unknown system call!\n");
-
-      printf ("Stack top + 0: %d\n", esp[0]);
-      printf ("Stack top + 1: %d\n", esp[1]);
-
-      process_exit(-1);
+      unknown_syscall(esp);
     }
   }
 }
